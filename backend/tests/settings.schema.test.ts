@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  changeManagedUserPasswordSchema,
   createManagedUserSchema,
   updateManagedUserSchema,
   upsertSettingSchema,
@@ -50,5 +51,19 @@ describe('createManagedUserSchema', () => {
   it('update menolak peran pelamar', () => {
     expect(updateManagedUserSchema.safeParse({ roles: ['applicant'] }).success).toBe(false);
     expect(updateManagedUserSchema.safeParse({ isActive: false }).success).toBe(true);
+  });
+});
+
+describe('changeManagedUserPasswordSchema', () => {
+  it('menerima password yang memenuhi kebijakan', () => {
+    expect(changeManagedUserPasswordSchema.safeParse({ password: 'Baru123456' }).success).toBe(true);
+  });
+
+  it('menolak password terlalu pendek', () => {
+    expect(changeManagedUserPasswordSchema.safeParse({ password: 'Baru1' }).success).toBe(false);
+  });
+
+  it('menolak password tanpa angka', () => {
+    expect(changeManagedUserPasswordSchema.safeParse({ password: 'BaruSajaTanpaAngka' }).success).toBe(false);
   });
 });

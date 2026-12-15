@@ -37,5 +37,10 @@ export const updateManagedUserSchema = z
     path: ['roles'],
   });
 
+export const changeManagedUserPasswordSchema = z.object({
+  password: passwordSchema,
+});
+
 export type CreateManagedUserInput = z.infer<typeof createManagedUserSchema>;
 export type UpdateManagedUserInput = z.infer<typeof updateManagedUserSchema>;
+export type ChangeManagedUserPasswordInput = z.infer<typeof changeManagedUserPasswordSchema>;

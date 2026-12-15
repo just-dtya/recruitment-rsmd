@@ -307,6 +307,7 @@ Khusus role `admin`/`hrd`.
 | PUT | `/admin/settings` | Simpan pengaturan `{key, value}` (upsert per key) |
 | POST | `/admin/users` | Buat pengguna staff `{name,email,password,roles[]}` (peran `applicant` ditolak; pelamar mendaftar sendiri) |
 | PATCH | `/admin/users/{id}` | Ubah `{name?,isActive?,roles?}`; nonaktif tidak dapat login |
+| PATCH | `/admin/users/{id}/password` | Ganti password pengguna (khusus `admin`); sesi pengguna tersebut dicabut kecuali sesi pemanggil |
 | GET | `/admin/users` | Daftar pengguna terpisah staff/pelamar via `scope` (lihat tabel lamaran) |
 
 ## Publik

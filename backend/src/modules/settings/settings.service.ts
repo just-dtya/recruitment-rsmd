@@ -2,7 +2,12 @@ import { Prisma } from '@prisma/client';
 import { ConflictError, NotFoundError } from '../../lib/errors.js';
 import { hashPassword } from '../../lib/password.js';
 import { prisma } from '../../lib/prisma.js';
-import type { CreateManagedUserInput, UpdateManagedUserInput } from './settings.schema.js';
+import { redis } from '../../lib/redis.js';
+import type {
+  ChangeManagedUserPasswordInput,
+  CreateManagedUserInput,
+  UpdateManagedUserInput,
+} from './settings.schema.js';
 
 export async function listSettings() {
   return prisma.setting.findMany({ orderBy: [{ key: 'asc' }] });
@@ -105,5 +110,54 @@ export async function updateManagedUser(id: number, input: UpdateManagedUserInpu
     email: refreshed.email,
     isActive: refreshed.isActive,
     roles: refreshed.roles.map((entry) => entry.role.name),
+  };
+}
+
+async function revokeUserSessions(userId: number, keepSessionId?: string) {
+  if (!redis.isOpen) return;
+  try {
+    const keys = await redis.keys('pp:sess:*');
+    for (const key of keys) {
+      const sessionId = key.slice('pp:sess:'.length);
+      if (keepSessionId && sessionId === keepSessionId) continue;
+      const raw = await redis.get(key);
+      if (!raw) continue;
+      try {
+        const parsed = JSON.parse(raw) as { userId?: number };
+        if (parsed.userId === userId) await redis.del(key);
+      } catch {
+        // Baris sesi tidak terbaca diabaikan.
+      }
+    }
+  } catch {
+    // Pencabutan sesi bersifat best-effort; kegagalan Redis tidak menggagalkan ganti password.
+  }
+}
+
+export async function changeManagedUserPassword(
+  id: number,
+  input: ChangeManagedUserPasswordInput,
+  keepSessionId?: string,
+) {
+  const existing = await prisma.user.findUnique({ where: { id } });
+  if (!existing || existing.deletedAt) {
+    throw new NotFoundError('Pengguna tidak ditemukan.');
+  }
+
+  const passwordHash = await hashPassword(input.password);
+  const updated = await prisma.user.update({
+    where: { id },
+    data: { passwordHash },
+    include: { roles: { include: { role: true } } },
+  });
+
+  await revokeUserSessions(id, keepSessionId);
+
+  return {
+    id: updated.id,
+    name: updated.name,
+    email: updated.email,
+    isActive: updated.isActive,
+    roles: updated.roles.map((entry) => entry.role.name),
   };
 }
