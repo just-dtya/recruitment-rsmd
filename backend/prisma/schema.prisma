@@ -1,0 +1,928 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum VacancyStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+  ARCHIVED
+}
+
+enum FormVersionStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum StageType {
+  ADMINISTRATION
+  AI_SCREENING
+  HR_REVIEW
+  INTERVIEW
+  ANNOUNCEMENT
+  OBJECTION
+}
+
+enum ApplicationStatus {
+  DRAFT
+  SUBMITTED
+  ADMINISTRATION
+  AI_SCREENING
+  HR_REVIEW
+  INTERVIEW
+  ANNOUNCEMENT
+  ACCEPTED
+  REJECTED
+  RESERVE
+  WITHDRAWN
+}
+
+enum Decision {
+  ACCEPTED
+  REJECTED
+  RESERVE
+}
+
+enum DocumentStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+  UNREADABLE
+}
+
+enum OcrStatus {
+  PENDING
+  PROCESSING
+  DONE
+  FAILED
+  SKIPPED
+}
+
+enum AiBatchStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  PARTIAL
+  FAILED
+}
+
+enum AiScreeningStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  NEEDS_REVIEW
+}
+
+enum AiRecommendation {
+  RECOMMENDED
+  REVIEW
+  NOT_RECOMMENDED
+}
+
+enum HrOverride {
+  ACCEPT
+  REJECT
+  MODIFY
+}
+
+enum CriterionType {
+  HARD
+  SOFT
+}
+
+enum CriterionSource {
+  FORM
+  DOCUMENT
+  PROFILE
+}
+
+enum InterviewStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum AnnouncementType {
+  INVITATION
+  RESULT
+  GENERAL
+}
+
+enum ObjectionStatus {
+  SUBMITTED
+  IN_REVIEW
+  ACCEPTED
+  REJECTED
+}
+
+enum AssignmentRole {
+  REVIEWER
+  INTERVIEWER
+}
+
+enum NoteVisibility {
+  INTERNAL
+  PANEL
+}
+
+enum ExportStatus {
+  QUEUED
+  PROCESSING
+  DONE
+  FAILED
+}
+
+enum ConsentType {
+  PRIVACY
+  TERMS
+}
+
+// ---------------------------------------------------------------------------
+// Identity & access
+// ---------------------------------------------------------------------------
+
+model User {
+  id                   Int       @id @default(autoincrement())
+  name                 String    @db.VarChar(150)
+  email                String    @unique @db.VarChar(190)
+  passwordHash         String
+  phone                String?   @db.VarChar(30)
+  emailVerifiedAt      DateTime? @db.Timestamptz
+  isActive             Boolean   @default(true)
+  twoFactorSecret      String?
+  twoFactorEnabled     Boolean   @default(false)
+  twoFactorConfirmedAt DateTime? @db.Timestamptz
+  lastLoginAt          DateTime? @db.Timestamptz
+  createdAt            DateTime  @default(now()) @db.Timestamptz
+  updatedAt            DateTime  @updatedAt @db.Timestamptz
+  deletedAt            DateTime? @db.Timestamptz
+
+  profile               ApplicantProfile?
+  roles                 UserRole[]
+  applications          Application[]
+  notes                 ApplicationNote[]
+  assignments           ApplicationAssignment[]    @relation("AssignmentUser")
+  assignedAssignments   ApplicationAssignment[]    @relation("AssignmentAssigner")
+  statusChanges         ApplicationStatusHistory[] @relation("StatusActor")
+  reviewedDocuments     ApplicationDocument[]      @relation("DocumentReviewer")
+  reviewedScreenings    AiScreening[]              @relation("ScreeningReviewer")
+  aiBatches             AiScreeningBatch[]         @relation("BatchRequester")
+  interviewsCreated     Interview[]                @relation("InterviewCreator")
+  panelists             InterviewPanelist[]
+  interviewScores       InterviewScore[]
+  announcements         Announcement[]             @relation("AnnouncementPublisher")
+  objectionsReviewed    Objection[]                @relation("ObjectionReviewer")
+  reportExports         ReportExport[]             @relation("ExportRequester")
+  auditLogs             AuditLog[]                 @relation("AuditActor")
+  consents              Consent[]
+  loginHistories        LoginHistory[]
+  emailTokens           EmailVerificationToken[]
+  passwordTokens        PasswordResetToken[]
+  savedViews            SavedView[]
+  notifications         Notification[]
+  vacanciesCreated      Vacancy[]                  @relation("VacancyCreator")
+  formTemplatesCreated  FormTemplate[]             @relation("FormTemplateCreator")
+  formVersionsPublished FormTemplateVersion[]      @relation("FormVersionPublisher")
+
+  @@index([email])
+  @@map("users")
+}
+
+model ApplicantProfile {
+  id               Int       @id @default(autoincrement())
+  userId           Int       @unique
+  nikEncrypted     String?   @db.Text
+  nikHash          String?   @unique @db.VarChar(64)
+  birthDate        DateTime? @db.Date
+  birthPlace       String?   @db.VarChar(100)
+  gender           String?   @db.VarChar(20)
+  address          String?   @db.Text
+  city             String?   @db.VarChar(100)
+  province         String?   @db.VarChar(100)
+  postalCode       String?   @db.VarChar(10)
+  educationLevelId Int?
+  institution      String?   @db.VarChar(150)
+  major            String?   @db.VarChar(120)
+  gpa              Decimal?  @db.Decimal(4, 2)
+  graduationYear   Int?
+  createdAt        DateTime  @default(now()) @db.Timestamptz
+  updatedAt        DateTime  @updatedAt @db.Timestamptz
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  educationLevel EducationLevel? @relation(fields: [educationLevelId], references: [id], onDelete: SetNull)
+
+  @@map("applicant_profiles")
+}
+
+model Role {
+  id          Int              @id @default(autoincrement())
+  name        String           @unique @db.VarChar(50)
+  description String?          @db.VarChar(200)
+  createdAt   DateTime         @default(now()) @db.Timestamptz
+  users       UserRole[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          Int              @id @default(autoincrement())
+  name        String           @unique @db.VarChar(80)
+  description String?          @db.VarChar(200)
+  createdAt   DateTime         @default(now()) @db.Timestamptz
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model UserRole {
+  userId Int
+  roleId Int
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model RolePermission {
+  roleId       Int
+  permissionId Int
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model EmailVerificationToken {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  tokenHash String    @unique @db.VarChar(64)
+  expiresAt DateTime  @db.Timestamptz
+  usedAt    DateTime? @db.Timestamptz
+  createdAt DateTime  @default(now()) @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("email_verification_tokens")
+}
+
+model PasswordResetToken {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  tokenHash String    @unique @db.VarChar(64)
+  expiresAt DateTime  @db.Timestamptz
+  usedAt    DateTime? @db.Timestamptz
+  createdAt DateTime  @default(now()) @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+model LoginHistory {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  ip         String?  @db.VarChar(64)
+  userAgent  String?  @db.Text
+  loggedInAt DateTime @default(now()) @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, loggedInAt])
+  @@map("login_histories")
+}
+
+model Consent {
+  id            Int         @id @default(autoincrement())
+  userId        Int
+  applicationId Int?
+  type          ConsentType
+  version       String      @db.VarChar(20)
+  acceptedAt    DateTime    @default(now()) @db.Timestamptz
+  ip            String?     @db.VarChar(64)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@map("consents")
+}
+
+// ---------------------------------------------------------------------------
+// Master data
+// ---------------------------------------------------------------------------
+
+model WorkUnit {
+  id        Int      @id @default(autoincrement())
+  code      String   @unique @db.VarChar(30)
+  name      String   @db.VarChar(150)
+  parentId  Int?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  parent    WorkUnit?  @relation("WorkUnitParent", fields: [parentId], references: [id], onDelete: SetNull)
+  children  WorkUnit[] @relation("WorkUnitParent")
+  positions Position[]
+  vacancies Vacancy[]
+
+  @@map("work_units")
+}
+
+model Position {
+  id         Int      @id @default(autoincrement())
+  code       String   @unique @db.VarChar(30)
+  name       String   @db.VarChar(150)
+  workUnitId Int
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now()) @db.Timestamptz
+  updatedAt  DateTime @updatedAt @db.Timestamptz
+
+  workUnit  WorkUnit  @relation(fields: [workUnitId], references: [id], onDelete: Restrict)
+  vacancies Vacancy[]
+
+  @@map("positions")
+}
+
+model EducationLevel {
+  id        Int     @id @default(autoincrement())
+  code      String  @unique @db.VarChar(20)
+  name      String  @db.VarChar(80)
+  sortOrder Int     @default(0)
+  isActive  Boolean @default(true)
+
+  profiles ApplicantProfile[]
+
+  @@map("education_levels")
+}
+
+model DocumentType {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique @db.VarChar(40)
+  name        String   @db.VarChar(120)
+  description String?  @db.Text
+  allowedMime Json
+  maxSizeMb   Int      @default(5)
+  requiresOcr Boolean  @default(true)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz
+  updatedAt   DateTime @updatedAt @db.Timestamptz
+
+  applicationDocuments ApplicationDocument[]
+  vacancyDocuments     VacancyDocument[]
+
+  @@map("document_types")
+}
+
+model EmploymentType {
+  id        Int      @id @default(autoincrement())
+  code      String   @unique @db.VarChar(40)
+  name      String   @db.VarChar(100)
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  vacancies Vacancy[]
+
+  @@map("employment_types")
+}
+
+model Setting {
+  key       String   @id @db.VarChar(80)
+  value     Json
+  updatedBy Int?
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  @@map("settings")
+}
+
+// ---------------------------------------------------------------------------
+// Recruitment
+// ---------------------------------------------------------------------------
+
+model Vacancy {
+  id                    Int           @id @default(autoincrement())
+  code                  String        @unique @db.VarChar(40)
+  slug                  String        @unique @db.VarChar(160)
+  title                 String        @db.VarChar(180)
+  positionId            Int
+  workUnitId            Int
+  description           String        @db.Text
+  employmentType        String        @db.VarChar(40)
+  quota                 Int
+  location              String?       @db.VarChar(150)
+  openedAt              DateTime      @db.Timestamptz
+  closedAt              DateTime      @db.Timestamptz
+  announcementAt        DateTime?     @db.Timestamptz
+  status                VacancyStatus @default(DRAFT)
+  formTemplateVersionId Int?
+  requirements          Json
+  scoringWeights        Json?
+  createdBy             Int
+  createdAt             DateTime      @default(now()) @db.Timestamptz
+  updatedAt             DateTime      @updatedAt @db.Timestamptz
+
+  position            Position             @relation(fields: [positionId], references: [id], onDelete: Restrict)
+  workUnit            WorkUnit             @relation(fields: [workUnitId], references: [id], onDelete: Restrict)
+  formTemplateVersion FormTemplateVersion? @relation(fields: [formTemplateVersionId], references: [id], onDelete: Restrict)
+  creator             User                 @relation("VacancyCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  employmentTypeRef   EmploymentType       @relation(fields: [employmentType], references: [code], onDelete: Restrict)
+  stages              VacancyStage[]
+  documents           VacancyDocument[]
+  criteria            ScreeningCriterion[]
+  applications        Application[]
+  aiBatches           AiScreeningBatch[]
+  aiScreenings        AiScreening[]
+  announcements       Announcement[]
+
+  @@index([status, openedAt])
+  @@map("vacancies")
+}
+
+model FormTemplate {
+  id          Int      @id @default(autoincrement())
+  name        String   @db.VarChar(150)
+  description String?  @db.Text
+  createdBy   Int
+  createdAt   DateTime @default(now()) @db.Timestamptz
+  updatedAt   DateTime @updatedAt @db.Timestamptz
+
+  creator  User                  @relation("FormTemplateCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  versions FormTemplateVersion[]
+
+  @@map("form_templates")
+}
+
+model FormTemplateVersion {
+  id             Int               @id @default(autoincrement())
+  formTemplateId Int
+  version        Int
+  status         FormVersionStatus @default(DRAFT)
+  schema         Json
+  publishedAt    DateTime?         @db.Timestamptz
+  publishedBy    Int?
+  createdAt      DateTime          @default(now()) @db.Timestamptz
+  updatedAt      DateTime          @updatedAt @db.Timestamptz
+
+  formTemplate FormTemplate     @relation(fields: [formTemplateId], references: [id], onDelete: Cascade)
+  publisher    User?            @relation("FormVersionPublisher", fields: [publishedBy], references: [id], onDelete: SetNull)
+  vacancies    Vacancy[]
+  applications Application[]
+  submissions  FormSubmission[]
+
+  @@unique([formTemplateId, version])
+  @@map("form_template_versions")
+}
+
+model VacancyStage {
+  id        Int       @id @default(autoincrement())
+  vacancyId Int
+  code      String    @db.VarChar(40)
+  name      String    @db.VarChar(120)
+  type      StageType
+  sortOrder Int       @default(0)
+  isActive  Boolean   @default(true)
+  config    Json?
+
+  vacancy         Vacancy                    @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+  applications    Application[]
+  statusHistories ApplicationStatusHistory[]
+  interviews      Interview[]
+
+  @@unique([vacancyId, code])
+  @@map("vacancy_stages")
+}
+
+model VacancyDocument {
+  id             Int     @id @default(autoincrement())
+  vacancyId      Int
+  documentTypeId Int
+  isMandatory    Boolean @default(true)
+  sortOrder      Int     @default(0)
+  notes          String? @db.Text
+
+  vacancy      Vacancy      @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+  documentType DocumentType @relation(fields: [documentTypeId], references: [id], onDelete: Restrict)
+
+  @@unique([vacancyId, documentTypeId])
+  @@map("vacancy_documents")
+}
+
+model ScreeningCriterion {
+  id          Int             @id @default(autoincrement())
+  vacancyId   Int
+  code        String          @db.VarChar(60)
+  label       String          @db.VarChar(150)
+  description String?         @db.Text
+  type        CriterionType
+  weight      Decimal         @default(1) @db.Decimal(8, 2)
+  source      CriterionSource
+  config      Json?
+  sortOrder   Int             @default(0)
+
+  vacancy Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  @@unique([vacancyId, code])
+  @@map("screening_criteria")
+}
+
+model Application {
+  id                    Int               @id @default(autoincrement())
+  code                  String            @unique @db.VarChar(30)
+  vacancyId             Int
+  userId                Int
+  formTemplateVersionId Int
+  status                ApplicationStatus @default(DRAFT)
+  currentStageId        Int?
+  submittedAt           DateTime?         @db.Timestamptz
+  decidedAt             DateTime?         @db.Timestamptz
+  decision              Decision?
+  aiScore               Decimal?          @db.Decimal(5, 2)
+  hrScore               Decimal?          @db.Decimal(5, 2)
+  finalScore            Decimal?          @db.Decimal(5, 2)
+  rank                  Int?
+  source                String            @default("web") @db.VarChar(30)
+  createdAt             DateTime          @default(now()) @db.Timestamptz
+  updatedAt             DateTime          @updatedAt @db.Timestamptz
+
+  user                   User                       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  vacancy                Vacancy                    @relation(fields: [vacancyId], references: [id], onDelete: Restrict)
+  formTemplateVersion    FormTemplateVersion        @relation(fields: [formTemplateVersionId], references: [id], onDelete: Restrict)
+  currentStage           VacancyStage?              @relation(fields: [currentStageId], references: [id], onDelete: SetNull)
+  submission             FormSubmission?
+  documents              ApplicationDocument[]
+  statusHistories        ApplicationStatusHistory[]
+  notes                  ApplicationNote[]
+  assignments            ApplicationAssignment[]
+  aiScreenings           AiScreening[]
+  interviews             Interview[]
+  announcementRecipients AnnouncementRecipient[]
+  objections             Objection[]
+
+  @@index([vacancyId, status])
+  @@index([userId])
+  @@index([submittedAt])
+  @@index([vacancyId, finalScore])
+  @@map("applications")
+}
+
+model FormSubmission {
+  id                    Int      @id @default(autoincrement())
+  applicationId         Int      @unique
+  formTemplateVersionId Int
+  answers               Json
+  schemaSnapshot        Json
+  submittedAt           DateTime @db.Timestamptz
+  createdAt             DateTime @default(now()) @db.Timestamptz
+  updatedAt             DateTime @updatedAt @db.Timestamptz
+
+  application         Application         @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  formTemplateVersion FormTemplateVersion @relation(fields: [formTemplateVersionId], references: [id], onDelete: Restrict)
+
+  @@map("form_submissions")
+}
+
+model ApplicationDocument {
+  id                Int            @id @default(autoincrement())
+  applicationId     Int
+  documentTypeId    Int
+  fieldKey          String?        @db.VarChar(80)
+  originalName      String         @db.VarChar(255)
+  storagePath       String         @db.VarChar(500)
+  mimeType          String         @db.VarChar(120)
+  sizeBytes         BigInt
+  checksum          String         @db.VarChar(64)
+  status            DocumentStatus @default(PENDING)
+  ocrStatus         OcrStatus      @default(PENDING)
+  ocrConfidence     Decimal?       @db.Decimal(5, 2)
+  pageCount         Int?
+  extractedTextPath String?        @db.VarChar(500)
+  reviewedBy        Int?
+  reviewedAt        DateTime?      @db.Timestamptz
+  notes             String?        @db.Text
+  createdAt         DateTime       @default(now()) @db.Timestamptz
+  updatedAt         DateTime       @updatedAt @db.Timestamptz
+
+  application  Application  @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  documentType DocumentType @relation(fields: [documentTypeId], references: [id], onDelete: Restrict)
+  reviewer     User?        @relation("DocumentReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+
+  @@index([applicationId])
+  @@index([applicationId, documentTypeId])
+  @@map("application_documents")
+}
+
+model ApplicationStatusHistory {
+  id            Int                @id @default(autoincrement())
+  applicationId Int
+  fromStatus    ApplicationStatus?
+  toStatus      ApplicationStatus
+  stageId       Int?
+  actorId       Int?
+  note          String?            @db.Text
+  isPublic      Boolean            @default(false)
+  createdAt     DateTime           @default(now()) @db.Timestamptz
+
+  application Application   @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  stage       VacancyStage? @relation(fields: [stageId], references: [id], onDelete: SetNull)
+  actor       User?         @relation("StatusActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([applicationId, createdAt])
+  @@map("application_status_histories")
+}
+
+model ApplicationNote {
+  id            Int            @id @default(autoincrement())
+  applicationId Int
+  authorId      Int
+  body          String         @db.Text
+  visibility    NoteVisibility @default(INTERNAL)
+  createdAt     DateTime       @default(now()) @db.Timestamptz
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  author      User        @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([applicationId, createdAt])
+  @@map("application_notes")
+}
+
+model ApplicationAssignment {
+  id            Int            @id @default(autoincrement())
+  applicationId Int
+  userId        Int
+  role          AssignmentRole
+  assignedBy    Int
+  assignedAt    DateTime       @default(now()) @db.Timestamptz
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  user        User        @relation("AssignmentUser", fields: [userId], references: [id], onDelete: Cascade)
+  assigner    User        @relation("AssignmentAssigner", fields: [assignedBy], references: [id], onDelete: Restrict)
+
+  @@unique([applicationId, userId, role])
+  @@map("application_assignments")
+}
+
+// ---------------------------------------------------------------------------
+// AI screening
+// ---------------------------------------------------------------------------
+
+model AiScreeningBatch {
+  id             Int           @id @default(autoincrement())
+  vacancyId      Int
+  requestedBy    Int
+  filters        Json
+  status         AiBatchStatus @default(QUEUED)
+  total          Int           @default(0)
+  queuedCount    Int           @default(0)
+  completedCount Int           @default(0)
+  failedCount    Int           @default(0)
+  createdAt      DateTime      @default(now()) @db.Timestamptz
+  finishedAt     DateTime?     @db.Timestamptz
+
+  vacancy    Vacancy       @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+  requester  User          @relation("BatchRequester", fields: [requestedBy], references: [id], onDelete: Restrict)
+  screenings AiScreening[]
+
+  @@map("ai_screening_batches")
+}
+
+model AiScreening {
+  id             Int               @id @default(autoincrement())
+  applicationId  Int
+  vacancyId      Int
+  batchId        Int?
+  provider       String            @db.VarChar(60)
+  model          String            @db.VarChar(120)
+  promptVersion  String            @db.VarChar(40)
+  status         AiScreeningStatus @default(QUEUED)
+  inputHash      String            @db.VarChar(64)
+  inputSnapshot  Json?
+  result         Json?
+  criteriaScores Json?
+  totalScore     Decimal?          @db.Decimal(5, 2)
+  recommendation AiRecommendation?
+  confidence     Decimal?          @db.Decimal(4, 3)
+  flags          Json?
+  tokensInput    Int?
+  tokensOutput   Int?
+  estimatedCost  Decimal?          @db.Decimal(12, 6)
+  durationMs     Int?
+  errorMessage   String?           @db.Text
+  startedAt      DateTime?         @db.Timestamptz
+  finishedAt     DateTime?         @db.Timestamptz
+  reviewedBy     Int?
+  reviewedAt     DateTime?         @db.Timestamptz
+  hrOverride     HrOverride?
+  overrideReason String?           @db.Text
+  createdAt      DateTime          @default(now()) @db.Timestamptz
+  updatedAt      DateTime          @updatedAt @db.Timestamptz
+
+  application Application       @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  vacancy     Vacancy           @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+  batch       AiScreeningBatch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  reviewer    User?             @relation("ScreeningReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+
+  @@index([applicationId, status])
+  @@index([vacancyId, status])
+  @@index([inputHash])
+  @@map("ai_screenings")
+}
+
+// ---------------------------------------------------------------------------
+// Selection & announcement
+// ---------------------------------------------------------------------------
+
+model Interview {
+  id              Int             @id @default(autoincrement())
+  applicationId   Int
+  stageId         Int?
+  scheduledAt     DateTime        @db.Timestamptz
+  durationMinutes Int             @default(60)
+  mode            String          @db.VarChar(20)
+  location        String?         @db.VarChar(200)
+  meetingUrl      String?         @db.VarChar(500)
+  status          InterviewStatus @default(SCHEDULED)
+  createdBy       Int
+  createdAt       DateTime        @default(now()) @db.Timestamptz
+  updatedAt       DateTime        @updatedAt @db.Timestamptz
+
+  application Application         @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  stage       VacancyStage?       @relation(fields: [stageId], references: [id], onDelete: SetNull)
+  creator     User                @relation("InterviewCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  panelists   InterviewPanelist[]
+  scores      InterviewScore[]
+
+  @@index([scheduledAt])
+  @@map("interviews")
+}
+
+model InterviewPanelist {
+  id          Int    @id @default(autoincrement())
+  interviewId Int
+  userId      Int
+  role        String @default("member") @db.VarChar(20)
+
+  interview Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([interviewId, userId])
+  @@map("interview_panelists")
+}
+
+model InterviewScore {
+  id             Int      @id @default(autoincrement())
+  interviewId    Int
+  panelistId     Int
+  rubric         Json
+  totalScore     Decimal  @db.Decimal(5, 2)
+  recommendation String?  @db.VarChar(40)
+  notes          String?  @db.Text
+  submittedAt    DateTime @default(now()) @db.Timestamptz
+
+  interview Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  panelist  User      @relation(fields: [panelistId], references: [id], onDelete: Restrict)
+
+  @@unique([interviewId, panelistId])
+  @@map("interview_scores")
+}
+
+model Announcement {
+  id             Int              @id @default(autoincrement())
+  vacancyId      Int
+  type           AnnouncementType
+  title          String           @db.VarChar(200)
+  slug           String           @unique @db.VarChar(200)
+  body           String           @db.Text
+  publishedAt    DateTime?        @db.Timestamptz
+  publishedBy    Int?
+  attachmentPath String?          @db.VarChar(500)
+  isPublic       Boolean          @default(false)
+  createdAt      DateTime         @default(now()) @db.Timestamptz
+  updatedAt      DateTime         @updatedAt @db.Timestamptz
+
+  vacancy    Vacancy                 @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+  publisher  User?                   @relation("AnnouncementPublisher", fields: [publishedBy], references: [id], onDelete: SetNull)
+  recipients AnnouncementRecipient[]
+
+  @@index([vacancyId, publishedAt])
+  @@map("announcements")
+}
+
+model AnnouncementRecipient {
+  id             Int       @id @default(autoincrement())
+  announcementId Int
+  applicationId  Int
+  readAt         DateTime? @db.Timestamptz
+
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  application  Application  @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, applicationId])
+  @@map("announcement_recipients")
+}
+
+model Objection {
+  id            Int             @id @default(autoincrement())
+  applicationId Int
+  reason        String          @db.Text
+  evidencePath  String?         @db.VarChar(500)
+  status        ObjectionStatus @default(SUBMITTED)
+  submittedAt   DateTime        @default(now()) @db.Timestamptz
+  deadlineAt    DateTime        @db.Timestamptz
+  reviewedBy    Int?
+  reviewedAt    DateTime?       @db.Timestamptz
+  decisionNote  String?         @db.Text
+  createdAt     DateTime        @default(now()) @db.Timestamptz
+  updatedAt     DateTime        @updatedAt @db.Timestamptz
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  reviewer    User?       @relation("ObjectionReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+
+  @@index([applicationId, status])
+  @@map("objections")
+}
+
+// ---------------------------------------------------------------------------
+// Operations
+// ---------------------------------------------------------------------------
+
+model ReportExport {
+  id          Int          @id @default(autoincrement())
+  type        String       @db.VarChar(60)
+  filters     Json
+  status      ExportStatus @default(QUEUED)
+  filePath    String?      @db.VarChar(500)
+  requestedBy Int
+  completedAt DateTime?    @db.Timestamptz
+  createdAt   DateTime     @default(now()) @db.Timestamptz
+
+  requester User @relation("ExportRequester", fields: [requestedBy], references: [id], onDelete: Restrict)
+
+  @@map("report_exports")
+}
+
+model SavedView {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  module    String   @db.VarChar(60)
+  name      String   @db.VarChar(100)
+  filters   Json
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, module, name])
+  @@map("saved_views")
+}
+
+model AuditLog {
+  id          Int      @id @default(autoincrement())
+  actorId     Int?
+  action      String   @db.VarChar(80)
+  subjectType String   @db.VarChar(60)
+  subjectId   String   @db.VarChar(60)
+  properties  Json?
+  ip          String?  @db.VarChar(64)
+  userAgent   String?  @db.Text
+  createdAt   DateTime @default(now()) @db.Timestamptz
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([subjectType, subjectId, createdAt])
+  @@index([actorId, createdAt])
+  @@map("audit_logs")
+}
+
+model Notification {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  type      String    @db.VarChar(80)
+  payload   Json
+  readAt    DateTime? @db.Timestamptz
+  createdAt DateTime  @default(now()) @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@map("notifications")
+}

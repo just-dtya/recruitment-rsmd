@@ -1,0 +1,192 @@
+name: penerimaanpegawai
+
+x-backend-env: &backend-env
+  NODE_ENV: production
+  PORT: 3000
+  APP_URL: ${APP_URL:-http://localhost:8080}
+  API_URL: ${API_URL:-http://localhost:8080}
+  DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/penerimaanpegawai?schema=public
+  REDIS_URL: redis://redis:6379
+  SESSION_SECRET: ${SESSION_SECRET:-dev-change-me-0123456789abcdef0123456789abcdef}
+  ENCRYPTION_KEY: ${ENCRYPTION_KEY:-dev-encryption-key-0123456789abcdef0123456789abcdef}
+  COOKIE_SECURE: ${COOKIE_SECURE:-false}
+  SEED_STAFF_EMAIL: ${SEED_STAFF_EMAIL:-}
+  SEED_STAFF_PASSWORD: ${SEED_STAFF_PASSWORD:-}
+  SEED_STAFF_ROLE: ${SEED_STAFF_ROLE:-hrd}
+  S3_ENDPOINT: http://minio:9000
+  S3_REGION: ${S3_REGION:-us-east-1}
+  S3_BUCKET: ${S3_BUCKET:-penerimaanpegawai}
+  S3_ACCESS_KEY: ${MINIO_ROOT_USER:-minio}
+  S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minio12345}
+  S3_FORCE_PATH_STYLE: "true"
+  UPLOAD_DIR: /app/storage
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: penerimaanpegawai
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d penerimaanpegawai"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Storage S3/MinIO bersifat opt-in: image publik MinIO tidak tersedia saat ini.
+  # Aktifkan dengan: docker compose --profile storage up -d
+  minio:
+    image: minio/minio:latest
+    profiles: ["storage"]
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minio12345}
+    volumes:
+      - minio_data:/data
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+
+  minio-init:
+    image: minio/mc:latest
+    profiles: ["storage"]
+    depends_on:
+      - minio
+    restart: "no"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minio12345}
+      S3_BUCKET: ${S3_BUCKET:-penerimaanpegawai}
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 $$MINIO_ROOT_USER $$MINIO_ROOT_PASSWORD; do sleep 1; done;
+      mc mb --ignore-existing local/$$S3_BUCKET;
+      mc anonymous set none local/$$S3_BUCKET;
+      "
+
+  migrate:
+    build:
+      context: ./backend
+      target: migrate
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *backend-env
+    command: ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: ./backend
+      target: api
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *backend-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - app_storage:/app/storage
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "node -e \"fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\"",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  worker:
+    build:
+      context: ./backend
+      target: worker
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *backend-env
+    command: ["node", "dist/workers/index.js"]
+    volumes:
+      - app_storage:/app/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  scheduler:
+    build:
+      context: ./backend
+      target: api
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *backend-env
+    command: ["node", "dist/workers/scheduler.js"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+  app_storage:
