@@ -16,7 +16,7 @@ export function createCsrfToken(req: Request, res: Response): string {
   res.cookie(env.CSRF_COOKIE_NAME, token, {
     httpOnly: false,
     sameSite: 'lax',
-    secure: cookieSecure,
+    secure: cookieSecure && req.secure,
     path: '/',
     maxAge: CSRF_MAX_AGE_MS,
   });

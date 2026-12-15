@@ -25,7 +25,7 @@ export async function buildSessionMiddleware() {
     cookie: {
       httpOnly: true,
       sameSite: 'lax',
-      secure: cookieSecure,
+      secure: cookieSecure ? 'auto' : false,
       maxAge: env.SESSION_TTL_SECONDS * 1000,
       path: '/',
     },

@@ -7,6 +7,11 @@ const common = {
   standardHeaders: 'draft-8' as const,
   legacyHeaders: false,
   skip: () => isTest,
+  keyGenerator: (req: Request) => {
+    const cfIp = req.headers['cf-connecting-ip'];
+    if (typeof cfIp === 'string' && cfIp && req.headers['cf-ray']) return cfIp;
+    return req.ip ?? 'unknown';
+  },
   handler: (_req: Request, res: Response) => {
     sendError(res, 429, 'RATE_LIMITED', 'Terlalu banyak permintaan. Coba lagi nanti.');
   },

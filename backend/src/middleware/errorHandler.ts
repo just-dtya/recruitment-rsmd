@@ -11,6 +11,11 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
     return;
   }
 
+  if (error instanceof SyntaxError && 'body' in error) {
+    sendError(res, 400, 'INVALID_JSON', 'Format JSON tidak valid.');
+    return;
+  }
+
   if (error instanceof ZodError) {
     sendError(res, 422, 'VALIDATION_ERROR', 'Data yang dikirim tidak valid.', {
       fields: error.issues.map((issue) => ({
