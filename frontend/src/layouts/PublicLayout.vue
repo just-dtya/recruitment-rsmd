@@ -1,19 +1,15 @@
 <script setup lang="ts">
 import { LayoutDashboard, LogIn, Menu, UserPlus } from 'lucide-vue-next'
-import { computed, ref } from 'vue'
-import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { ref } from 'vue'
+import { RouterLink, RouterView } from 'vue-router'
 import BrandMark from '@/components/app/BrandMark.vue'
 import { Button } from '@/components/ui/button'
 import { Sheet } from '@/components/ui/sheet'
 import { useAuthStore } from '@/stores/auth'
-import { useSiteStore } from '@/stores/site'
 
 const auth = useAuthStore()
-const site = useSiteStore()
 const mobileOpen = ref(false)
 const year = new Date().getFullYear()
-const route = useRoute()
-const isLanding = computed(() => route.path === '/')
 
 const links = [
   { to: '/lowongan', label: 'Lowongan' },
@@ -27,7 +23,7 @@ const links = [
   <div class="flex min-h-dvh flex-col">
     <header class="sticky top-0 z-40 border-b border-border/80 bg-background/90 backdrop-blur">
       <div class="page-shell flex h-16 items-center justify-between gap-4">
-        <BrandMark :compact="isLanding" />
+        <BrandMark compact />
 
         <nav class="hidden items-center gap-6 md:flex" aria-label="Navigasi utama">
           <RouterLink
@@ -72,7 +68,7 @@ const links = [
             </Button>
           </template>
 
-          <BrandMark :compact="isLanding" />
+          <BrandMark compact />
           <nav class="mt-2 flex flex-col gap-1" aria-label="Navigasi seluler">
             <RouterLink
               v-for="link in links"
@@ -122,7 +118,7 @@ const links = [
     <footer class="border-t border-border/80 bg-card">
       <div class="page-shell grid gap-8 py-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
         <div>
-          <BrandMark :compact="isLanding" />
+          <BrandMark compact />
           <p class="mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">
             Sistem penerimaan pegawai untuk pengelolaan lowongan, lamaran, seleksi, dan pengumuman
             secara terpadu.
@@ -146,7 +142,7 @@ const links = [
       </div>
       <div class="border-t border-border/80">
         <div class="page-shell flex flex-col gap-2 py-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>&copy; {{ year }} {{ site.siteName }}. Hak cipta dilindungi.</p>
+          <p>&copy; {{ year }}. Hak cipta dilindungi.</p>
           <p>Data pelamar disimpan secara privat dan terbatas.</p>
         </div>
       </div>
