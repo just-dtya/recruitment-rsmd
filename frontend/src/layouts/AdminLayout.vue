@@ -107,7 +107,7 @@ async function handleLogout() {
   <div class="min-h-dvh bg-background lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
     <aside class="hidden border-r border-sidebar-border bg-sidebar lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
       <div class="flex h-16 items-center border-b border-sidebar-border px-5">
-        <BrandMark />
+        <BrandMark compact />
       </div>
 
       <nav class="flex-1 space-y-3 overflow-y-auto p-3" aria-label="Navigasi admin">
@@ -161,7 +161,7 @@ async function handleLogout() {
             </Button>
           </template>
 
-          <BrandMark />
+          <BrandMark compact />
           <nav class="mt-2 flex-1 space-y-3 overflow-y-auto" aria-label="Navigasi admin seluler">
             <div v-for="group in navGroups" :key="group.label">
               <p class="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
