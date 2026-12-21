@@ -6,9 +6,9 @@ import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ApiError, apiFetch } from '@/lib/api'
-import { buildParticipantCardPdf, fetchParticipantCardAssets } from '@/lib/participant-card'
+import { buildParticipantCardPdf, fetchParticipantCardAssets, isParticipantCardReady } from '@/lib/participant-card'
 import { useAuthStore } from '@/stores/auth'
-import type { ApplicationDetail } from '@/types/recruitment'
+import { applicationStatusLabel, type ApplicationDetail } from '@/types/recruitment'
 
 const auth = useAuthStore()
 
@@ -22,6 +22,7 @@ const loading = ref(false)
 const loadError = ref<string | null>(null)
 const detail = ref<ApplicationDetail | null>(null)
 const cardUrl = ref<string | null>(null)
+const ready = computed(() => isParticipantCardReady(detail.value?.status))
 
 const title = computed(() =>
   detail.value?.participantNo
@@ -49,6 +50,7 @@ async function load() {
   try {
     const data = await apiFetch<ApplicationDetail>(`/applications/${props.applicationCode}`)
     detail.value = data
+    if (!isParticipantCardReady(data.status)) return
     const photoDoc = data.documents.find(
       (doc) =>
         doc.mimeType.startsWith('image/') &&
@@ -128,6 +130,14 @@ onBeforeUnmount(revokeCard)
             Coba lagi
           </Button>
         </span>
+      </AlertDescription>
+    </Alert>
+
+    <Alert v-else-if="detail && !ready">
+      <AlertTitle>Kartu peserta belum dapat dicetak</AlertTitle>
+      <AlertDescription>
+        Kartu tanda peserta tersedia setelah lamaran lolos verifikasi berkas oleh panitia.
+        Status saat ini: {{ applicationStatusLabel(detail.status) }}.
       </AlertDescription>
     </Alert>
 

@@ -15,6 +15,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { ApiError, apiFetch } from '@/lib/api'
 import ApplicantPdfPreviewDialog from '@/components/app/ApplicantPdfPreviewDialog.vue'
 import { formatDateID } from '@/lib/format'
+import { isParticipantCardReady } from '@/lib/participant-card'
 import { useAuthStore } from '@/stores/auth'
 import {
   applicationStatusLabel,
@@ -263,7 +264,13 @@ onMounted(() => {
             <Printer class="size-4" />
             Preview PDF
           </Button>
-          <Button variant="outline" size="sm" class="min-h-11" @click="openPdfPreview('card')">
+          <Button
+            v-if="isParticipantCardReady(detail.status)"
+            variant="outline"
+            size="sm"
+            class="min-h-11"
+            @click="openPdfPreview('card')"
+          >
             <IdCard class="size-4" />
             Kartu Peserta
           </Button>

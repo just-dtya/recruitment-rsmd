@@ -282,6 +282,7 @@ Kriteria `hard` dipakai filter deterministik. Kriteria `soft` dinilai LLM dan di
 |---|---|---|
 | id | int PK | |
 | code | string unique | `APP-2026-XXXXXX` |
+| participant_no | string nullable (index) | angka saja dari kode formasi (mis. `11133001`), diisi saat submit; sama untuk pelamar dalam satu formasi |
 | vacancy_id | FK vacancies | |
 | user_id | FK users | |
 | form_template_version_id | FK form_template_versions | |

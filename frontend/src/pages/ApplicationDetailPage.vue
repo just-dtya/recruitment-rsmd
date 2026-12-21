@@ -15,6 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ApiError, apiFetch } from '@/lib/api'
 import { formatDateID } from '@/lib/format'
+import { isParticipantCardReady } from '@/lib/participant-card'
 import {
   applicationStatusLabel,
   objectionStatusLabel,
@@ -146,7 +147,7 @@ async function handleDeleteApplication() {
 
 onMounted(async () => {
   await load()
-  if (route.query.card === '1' && detail.value?.participantNo) {
+  if (route.query.card === '1' && isParticipantCardReady(detail.value?.status)) {
     participantCardOpen.value = true
     await router.replace({ query: { ...route.query, card: undefined } })
   }
@@ -218,7 +219,7 @@ onMounted(async () => {
           </RouterLink>
         </Button>
         <Button
-          v-if="detail.participantNo"
+          v-if="detail.participantNo && isParticipantCardReady(detail.status)"
           class="min-h-11"
           @click="participantCardOpen = true"
         >
@@ -245,6 +246,12 @@ onMounted(async () => {
           </Button>
         </template>
       </div>
+      <p
+        v-if="detail.participantNo && !isParticipantCardReady(detail.status)"
+        class="mt-3 text-sm text-muted-foreground"
+      >
+        Kartu tanda peserta dapat dicetak setelah lamaran lolos verifikasi berkas.
+      </p>
 
       <div class="mt-6 grid items-start gap-5 lg:grid-cols-[1.3fr_0.7fr]">
         <div class="space-y-5">

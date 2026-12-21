@@ -562,7 +562,7 @@ model ScreeningCriterion {
 model Application {
   id                    Int               @id @default(autoincrement())
   code                  String            @unique @db.VarChar(30)
-  participantNo         String?           @unique @db.VarChar(60)
+  participantNo         String?           @db.VarChar(60)
   vacancyId             Int
   userId                Int
   formTemplateVersionId Int
@@ -596,6 +596,7 @@ model Application {
   @@index([vacancyId, status])
   @@index([userId])
   @@index([submittedAt])
+  @@index([participantNo])
   @@index([vacancyId, finalScore])
   @@map("applications")
 }

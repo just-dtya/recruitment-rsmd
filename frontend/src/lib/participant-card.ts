@@ -19,6 +19,19 @@ const TEAL = rgb(0.05, 0.42, 0.42)
 const INK = rgb(0.07, 0.07, 0.07)
 const GRAY = rgb(0.42, 0.42, 0.42)
 
+const CARD_READY_STATUSES = new Set([
+  'HR_REVIEW',
+  'INTERVIEW',
+  'ANNOUNCEMENT',
+  'ACCEPTED',
+  'REJECTED',
+  'RESERVE',
+])
+
+export function isParticipantCardReady(status: string | null | undefined): boolean {
+  return Boolean(status && CARD_READY_STATUSES.has(status))
+}
+
 import type { PDFFont } from 'pdf-lib';
 
 function wrap(font: PDFFont, text: string, size: number, maxWidth: number): string[] {

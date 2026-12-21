@@ -13,9 +13,14 @@ import {
   OCR_STATUS_LABEL,
   type FetchDocumentBytes,
 } from '@/lib/pdf-applicant'
-import { buildParticipantCardPdf, fetchParticipantCardAssets } from '@/lib/participant-card'
+import {
+  buildParticipantCardPdf,
+  fetchParticipantCardAssets,
+  isParticipantCardReady,
+} from '@/lib/participant-card'
 import { ApiError, apiFetch } from '@/lib/api'
 import type { AdminApplicationDetail, ApplicationDocument } from '@/types/recruitment'
+import { applicationStatusLabel } from '@/types/recruitment'
 
 const props = withDefaults(
   defineProps<{
@@ -35,6 +40,7 @@ const docUrls = reactive<Record<number, string>>({})
 const pdfUrl = ref<string | null>(null)
 const cardUrl = ref<string | null>(null)
 const activeTab = ref<'pdf' | 'card'>('pdf')
+const cardReady = computed(() => isParticipantCardReady(currentDetail.value?.status))
 
 const title = computed(() =>
   currentDetail.value ? `Preview PDF — ${currentDetail.value.code}` : 'Preview PDF',
@@ -109,13 +115,15 @@ async function load() {
       photo ? docUrls[photoDoc!.id] ?? null : null,
       photo?.mimeType,
     )
-    const cardBlob = await buildParticipantCardPdf({
-      detail,
-      logoPngBytes: assets.logoPngBytes,
-      photoBytes: photo?.bytes ?? assets.photoBytes,
-      photoMimeType: assets.photoMimeType,
-    })
-    cardUrl.value = URL.createObjectURL(cardBlob)
+    if (isParticipantCardReady(detail.status)) {
+      const cardBlob = await buildParticipantCardPdf({
+        detail,
+        logoPngBytes: assets.logoPngBytes,
+        photoBytes: photo?.bytes ?? assets.photoBytes,
+        photoMimeType: assets.photoMimeType,
+      })
+      cardUrl.value = URL.createObjectURL(cardBlob)
+    }
     activeTab.value = props.initialTab
   } catch (caught) {
     loadError.value =
@@ -203,6 +211,15 @@ onBeforeUnmount(revokePdf)
         />
         <Skeleton v-else class="h-[62vh] w-full" />
       </div>
+      <div v-else-if="!cardReady">
+        <Alert>
+          <AlertTitle>Kartu peserta belum dapat dicetak</AlertTitle>
+          <AlertDescription>
+            Kartu tanda peserta tersedia setelah lamaran lolos verifikasi berkas oleh panitia.
+            Status saat ini: {{ applicationStatusLabel(currentDetail.status) }}.
+          </AlertDescription>
+        </Alert>
+      </div>
       <div v-else>
         <p class="mb-2 text-sm font-medium">Kartu Tanda Peserta</p>
         <iframe
@@ -212,9 +229,6 @@ onBeforeUnmount(revokePdf)
           class="h-[48vh] w-full rounded-md border border-border bg-white"
         />
         <Skeleton v-else class="h-[48vh] w-full" />
-        <p v-if="!currentDetail.participantNo" class="mt-2 text-xs text-muted-foreground">
-          Nomor peserta belum tersedia karena lamaran belum dikirim.
-        </p>
       </div>
 
       <div>

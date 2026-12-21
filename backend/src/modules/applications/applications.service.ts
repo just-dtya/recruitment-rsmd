@@ -393,6 +393,10 @@ export async function getDocumentFile(userId: number, code: string, documentId: 
   return doc;
 }
 
+export function buildParticipantNo(formationCode: string): string {
+  return formationCode.replace(/\D/g, '');
+}
+
 export async function submitApplication(userId: number, code: string) {
   const app = await getMine(userId, code);
   if (app.status === 'SUBMITTED') {
@@ -438,7 +442,9 @@ export async function submitApplication(userId: number, code: string) {
 
   const now = new Date();
   await prisma.$transaction(async (tx) => {
-    const participantNo = app.vacancy.formationCode ?? app.participantNo;
+    const participantNo = app.vacancy.formationCode
+      ? buildParticipantNo(app.vacancy.formationCode)
+      : app.participantNo;
     if (!participantNo) {
       throw new AppError(400, 'FORMATION_CODE_REQUIRED', 'Lowongan belum memiliki kode formasi.');
     }

@@ -18,6 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Sheet } from '@/components/ui/sheet'
 import { ApiError, apiFetch } from '@/lib/api'
 import { formatDateID } from '@/lib/format'
+import { isParticipantCardReady } from '@/lib/participant-card'
 import {
   APPLICATION_STATUS_LABEL,
   NEXT_STATUSES,
@@ -360,6 +361,7 @@ onMounted(() => {
                         <Printer class="size-4" />
                       </Button>
                       <Button
+                        v-if="isParticipantCardReady(application.status)"
                         variant="outline"
                         size="icon"
                         class="size-11 shrink-0"
