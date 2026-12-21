@@ -6,6 +6,8 @@ import type { AdminApplicationDetail } from '@/types/recruitment'
 
 export interface ParticipantCardInput {
   detail: AdminApplicationDetail
+  applicantName?: string
+  applicantEmail?: string
   logoPngBytes?: ArrayBuffer | null
   photoBytes?: ArrayBuffer | null
   photoMimeType?: string
@@ -108,7 +110,7 @@ export async function buildParticipantCardPdf(input: ParticipantCardInput): Prom
     y -= Math.max(16, lines.length * 13 + 6);
   };
 
-  drawLine('Nama', detail.applicant.name);
+  drawLine('Nama', input.applicantName ?? detail.applicant?.name ?? '-');
   drawLine('No. Peserta', detail.participantNo ?? '-');
   drawLine('Kode Formasi', detail.vacancy.formationCode ?? '-');
   drawLine('Jabatan', detail.vacancy.position ?? '-');
@@ -116,7 +118,8 @@ export async function buildParticipantCardPdf(input: ParticipantCardInput): Prom
   drawLine('Pendidikan', detail.vacancy.educationLevel ? `${detail.vacancy.educationLevel.code} - ${detail.vacancy.educationLevel.name}` : '-');
   drawLine('Dikirim', detail.submittedAt ? formatDateID(detail.submittedAt) : '-');
 
-  const trackingUrl = `${window.location.origin}/lacak?code=${encodeURIComponent(detail.code)}&email=${encodeURIComponent(detail.applicant.email)}`;
+  const trackingEmail = input.applicantEmail ?? detail.applicant?.email ?? '';
+  const trackingUrl = `${window.location.origin}/lacak?code=${encodeURIComponent(detail.code)}${trackingEmail ? `&email=${encodeURIComponent(trackingEmail)}` : ''}`;
   try {
     const qrDataUrl = await QRCode.toDataURL(trackingUrl, { width: 180, margin: 1 });
     const base64 = qrDataUrl.split(',')[1] ?? '';

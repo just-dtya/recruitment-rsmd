@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { IdCard, Printer, RefreshCw } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { toast } from 'vue-sonner'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ApiError, apiFetch } from '@/lib/api'
 import { buildParticipantCardPdf, fetchParticipantCardAssets } from '@/lib/participant-card'
+import { useAuthStore } from '@/stores/auth'
 import type { ApplicationDetail } from '@/types/recruitment'
+
+const auth = useAuthStore()
 
 const props = defineProps<{
   applicationCode: string | null
@@ -57,7 +59,7 @@ async function load() {
     let photoMimeType: string | undefined
     if (photoDoc) {
       const signed = await apiFetch<{ url: string }>(
-        `/applications/${data.code}/documents/${photoDoc.id}/download`,
+        `/applications/${data.code}/documents/${photoDoc.id}/url`,
       )
       photoUrl = signed.url
       photoMimeType = photoDoc.mimeType
@@ -65,6 +67,8 @@ async function load() {
     const assets = await fetchParticipantCardAssets('/icon_rsmd.png', photoUrl, photoMimeType)
     const blob = await buildParticipantCardPdf({
       detail: data as never,
+      applicantName: auth.user?.name,
+      applicantEmail: auth.user?.email,
       logoPngBytes: assets.logoPngBytes,
       photoBytes: assets.photoBytes,
       photoMimeType: assets.photoMimeType,
@@ -81,8 +85,12 @@ async function load() {
 
 function handlePrint() {
   if (!cardUrl.value) return
-  const win = window.open(cardUrl.value, '_blank')
-  if (!win) toast.error('Popup cetak diblokir browser. Izinkan popup untuk mencetak kartu peserta.')
+  const link = document.createElement('a')
+  link.href = cardUrl.value
+  link.download = `kartu-peserta-${detail.value?.participantNo ?? detail.value?.code ?? 'peserta'}.pdf`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
 }
 
 watch(open, (isOpen) => {
@@ -133,7 +141,7 @@ onBeforeUnmount(revokeCard)
         </p>
         <Button variant="outline" size="sm" class="min-h-11 shrink-0" :disabled="!cardUrl" @click="handlePrint">
           <Printer class="size-4" />
-          Cetak kartu
+          Unduh / Cetak kartu
         </Button>
       </div>
       <iframe
