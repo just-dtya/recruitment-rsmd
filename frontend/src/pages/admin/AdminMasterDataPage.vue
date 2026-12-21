@@ -628,6 +628,9 @@ onMounted(loadAll)
           <div class="space-y-1.5">
             <Label for="education-code">Kode</Label>
             <Input id="education-code" v-model="educationLevelForm.code" required placeholder="S1" />
+            <p class="text-xs text-muted-foreground">
+              Digit angka pada kode dipakai nomor peserta (mis. <code>3</code>).
+            </p>
           </div>
           <div class="space-y-1.5">
             <Label for="education-name">Nama</Label>
@@ -661,7 +664,9 @@ onMounted(loadAll)
           <div class="space-y-1.5">
             <Label for="formation-hospital">Kode RSUD</Label>
             <Input id="formation-hospital" v-model="formationForm.hospitalCode" required placeholder="RSUD" />
-            <p class="text-xs text-muted-foreground">Hanya huruf/angka, tanpa spasi.</p>
+            <p class="text-xs text-muted-foreground">
+              Hanya huruf/angka, tanpa spasi. Gunakan angka (mis. <code>1</code>) agar masuk nomor peserta.
+            </p>
           </div>
           <div class="space-y-1.5">
             <Label for="formation-sequence">Nomor urut berikutnya</Label>

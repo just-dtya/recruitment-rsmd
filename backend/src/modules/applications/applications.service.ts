@@ -10,7 +10,7 @@ import { prisma } from '../../lib/prisma.js';
 import type { FormSchema } from '../forms/forms.schema.js';
 
 const applicationInclude = {
-  vacancy: { include: { position: true, workUnit: true } },
+  vacancy: { include: { position: true, workUnit: true, educationLevel: true } },
   formTemplateVersion: { include: { formTemplate: true } },
   submission: true,
   documents: {
@@ -156,6 +156,13 @@ function toDetail(app: ApplicationWithRelations) {
       slug: app.vacancy.slug,
       code: app.vacancy.code,
       formationCode: app.vacancy.formationCode,
+      educationLevel: app.vacancy.educationLevel
+        ? {
+            id: app.vacancy.educationLevel.id,
+            code: app.vacancy.educationLevel.code,
+            name: app.vacancy.educationLevel.name,
+          }
+        : null,
       position: app.vacancy.position.name,
       workUnit: app.vacancy.workUnit.name,
       quota: app.vacancy.quota,
@@ -393,8 +400,24 @@ export async function getDocumentFile(userId: number, code: string, documentId: 
   return doc;
 }
 
-export function buildParticipantNo(formationCode: string): string {
-  return formationCode.replace(/\D/g, '');
+export function buildParticipantNo(
+  formationCode: string,
+  educationCode?: string | null,
+  educationSortOrder?: number | null,
+): string {
+  const digitsOnly = (value: string | null | undefined) => (value ?? '').replace(/\D/g, '');
+  const [hospital = '', position = '', education = '', ...sequenceParts] =
+    formationCode.split('-');
+  const educationDigits =
+    digitsOnly(educationCode) ||
+    digitsOnly(education) ||
+    (educationSortOrder != null ? String(educationSortOrder) : '');
+  return [
+    digitsOnly(hospital),
+    digitsOnly(position),
+    educationDigits,
+    digitsOnly(sequenceParts.join('')),
+  ].join('');
 }
 
 export async function submitApplication(userId: number, code: string) {
@@ -443,7 +466,11 @@ export async function submitApplication(userId: number, code: string) {
   const now = new Date();
   await prisma.$transaction(async (tx) => {
     const participantNo = app.vacancy.formationCode
-      ? buildParticipantNo(app.vacancy.formationCode)
+      ? buildParticipantNo(
+          app.vacancy.formationCode,
+          app.vacancy.educationLevel?.code,
+          app.vacancy.educationLevel?.sortOrder,
+        )
       : app.participantNo;
     if (!participantNo) {
       throw new AppError(400, 'FORMATION_CODE_REQUIRED', 'Lowongan belum memiliki kode formasi.');

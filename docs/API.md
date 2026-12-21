@@ -405,7 +405,7 @@ Respons `201`: metadata dokumen + status `pending`.
 
 Respons `200` jika sukses, `422` dengan daftar field/dokumen kurang jika belum lengkap, `409` jika sudah submit.
 
-Saat submit, server menetapkan `participantNo` = **angka saja** hasil penggabungan komponen kode formasi (kode RSUD + kode jabatan 3 digit + digit kode pendidikan + nomor urut 3 digit), mis. kode formasi `1-113-3-001` → `11133001`. Nomor peserta sama untuk pelamar dalam satu formasi (pembeda antar pelamar adalah `code` lamaran) dan tampil di detail lamaran (pelamar & admin). Kartu Tanda Peserta hanya dapat dicetak setelah lamaran lolos verifikasi berkas (status `HR_REVIEW` atau tahap setelahnya); sebelum itu tombol cetak disembunyikan dan dialog menampilkan alasannya.
+Saat submit, server menetapkan `participantNo` = **angka saja** hasil penggabungan komponen kode formasi (digit kode RSUD + kode jabatan 3 digit + digit kode pendidikan + nomor urut 3 digit), mis. kode formasi `1-113-D3-001` → `11133001`. Digit pendidikan diambil dari angka pada `code` jenjang; bila kode tidak memuat angka (mis. `SMA`), dipakai `sortOrder` jenjang sebagai cadangan. Detail lamaran pelamar & admin menyertakan `vacancy.educationLevel`. Nomor peserta sama untuk pelamar dalam satu formasi (pembeda antar pelamar adalah `code` lamaran) dan tampil di detail lamaran (pelamar & admin). Kartu Tanda Peserta hanya dapat dicetak setelah lamaran lolos verifikasi berkas (status `HR_REVIEW` atau tahap setelahnya); sebelum itu tombol cetak disembunyikan dan dialog menampilkan alasannya.
 
 ### `POST /applications/{code}/objections`
 
