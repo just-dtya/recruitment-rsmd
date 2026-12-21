@@ -13,7 +13,7 @@ import {
   OCR_STATUS_LABEL,
   type FetchDocumentBytes,
 } from '@/lib/pdf-applicant'
-import { buildParticipantCardPdf } from '@/lib/participant-card'
+import { buildParticipantCardPdf, fetchParticipantCardAssets } from '@/lib/participant-card'
 import { ApiError, apiFetch } from '@/lib/api'
 import type { AdminApplicationDetail, ApplicationDocument } from '@/types/recruitment'
 
@@ -97,13 +97,6 @@ async function load() {
     const blob = await buildApplicantPdf(detail, createAnswerResolver(detail), fetchBytes)
     pdfUrl.value = URL.createObjectURL(blob)
 
-    let logoBytes: ArrayBuffer | null = null
-    try {
-      const logoRes = await fetch('/icon_rsmd.png', { credentials: 'same-origin' })
-      if (logoRes.ok) logoBytes = await logoRes.arrayBuffer()
-    } catch {
-      logoBytes = null
-    }
     const photoDoc = detail.documents.find(
       (doc) =>
         doc.mimeType.startsWith('image/') &&
@@ -111,11 +104,16 @@ async function load() {
           (doc.fieldKey ?? '').toLowerCase().includes('foto')),
     )
     const photo = photoDoc ? await fetchBytes(photoDoc) : null
+    const assets = await fetchParticipantCardAssets(
+      '/icon_rsmd.png',
+      photo ? docUrls[photoDoc!.id] ?? null : null,
+      photo?.mimeType,
+    )
     const cardBlob = await buildParticipantCardPdf({
       detail,
-      logoPngBytes: logoBytes,
-      photoBytes: photo?.bytes ?? null,
-      photoMimeType: photo?.mimeType,
+      logoPngBytes: assets.logoPngBytes,
+      photoBytes: photo?.bytes ?? assets.photoBytes,
+      photoMimeType: assets.photoMimeType,
     })
     cardUrl.value = URL.createObjectURL(cardBlob)
     activeTab.value = props.initialTab

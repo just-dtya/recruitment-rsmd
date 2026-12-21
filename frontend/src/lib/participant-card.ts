@@ -33,6 +33,34 @@ function wrap(font: PDFFont, text: string, size: number, maxWidth: number): stri
   return lines.length ? lines : [''];
 }
 
+export async function fetchParticipantCardAssets(
+  logoUrl: string,
+  photoUrl: string | null,
+  photoMimeType?: string,
+): Promise<{
+  logoPngBytes: ArrayBuffer | null
+  photoBytes: ArrayBuffer | null
+  photoMimeType?: string
+}> {
+  let logoPngBytes: ArrayBuffer | null = null;
+  try {
+    const res = await fetch(logoUrl, { credentials: 'same-origin' });
+    if (res.ok) logoPngBytes = await res.arrayBuffer();
+  } catch {
+    logoPngBytes = null;
+  }
+  let photoBytes: ArrayBuffer | null = null;
+  if (photoUrl) {
+    try {
+      const res = await fetch(photoUrl, { credentials: 'include' });
+      if (res.ok) photoBytes = await res.arrayBuffer();
+    } catch {
+      photoBytes = null;
+    }
+  }
+  return { logoPngBytes, photoBytes, photoMimeType };
+}
+
 export async function buildParticipantCardPdf(input: ParticipantCardInput): Promise<Blob> {
   const { detail } = input;
   const doc = await PDFDocument.create();

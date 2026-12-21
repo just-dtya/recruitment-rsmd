@@ -438,13 +438,9 @@ export async function submitApplication(userId: number, code: string) {
 
   const now = new Date();
   await prisma.$transaction(async (tx) => {
-    let participantNo = app.participantNo;
+    const participantNo = app.vacancy.formationCode ?? app.participantNo;
     if (!participantNo) {
-      const base = app.vacancy.formationCode ?? app.vacancy.code;
-      const count = await tx.application.count({
-        where: { vacancyId: app.vacancyId, participantNo: { not: null } },
-      });
-      participantNo = `${base}-${String(count + 1).padStart(4, '0')}`;
+      throw new AppError(400, 'FORMATION_CODE_REQUIRED', 'Lowongan belum memiliki kode formasi.');
     }
     await tx.application.update({
       where: { id: app.id },

@@ -206,7 +206,7 @@ async function handleSubmit() {
       body: JSON.stringify({ confirm: true }),
     })
     toast.success('Lamaran berhasil dikirim.')
-    await router.push(`/lamaran/${code}`)
+    await router.push(`/lamaran/${code}?card=1`)
   } catch (caught) {
     if (caught instanceof ApiError) {
       const details = caught.details as { fields?: FieldErrorItem[] } | undefined

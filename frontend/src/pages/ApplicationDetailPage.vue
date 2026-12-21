@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ArrowLeft, Briefcase, ExternalLink, FileUp, Flag, Trash2 } from 'lucide-vue-next'
+import { ArrowLeft, Briefcase, ExternalLink, FileUp, Flag, IdCard, Trash2 } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
 import EmptyState from '@/components/app/EmptyState.vue'
+import ParticipantCardDialog from '@/components/app/ParticipantCardDialog.vue'
 import { AlertDialog } from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -34,6 +35,7 @@ const deletingApplication = ref(false)
 const objections = ref<Objection[]>([])
 const objectionReason = ref('')
 const submittingObjection = ref(false)
+const participantCardOpen = ref(false)
 
 const canObjection = computed(() => {
   if (!detail.value) return false
@@ -142,7 +144,13 @@ async function handleDeleteApplication() {
   }
 }
 
-onMounted(load)
+onMounted(async () => {
+  await load()
+  if (route.query.card === '1' && detail.value?.participantNo) {
+    participantCardOpen.value = true
+    await router.replace({ query: { ...route.query, card: undefined } })
+  }
+})
 </script>
 
 <template>
@@ -208,6 +216,14 @@ onMounted(load)
             <FileUp class="size-4" />
             Lanjutkan pengisian
           </RouterLink>
+        </Button>
+        <Button
+          v-if="detail.participantNo"
+          class="min-h-11"
+          @click="participantCardOpen = true"
+        >
+          <IdCard class="size-4" />
+          Kartu Tanda Peserta
         </Button>
         <Button
           v-if="canWithdraw"
@@ -377,6 +393,8 @@ onMounted(load)
         </Card>
       </div>
     </template>
+
+    <ParticipantCardDialog v-model:open="participantCardOpen" :application-code="code" />
 
     <AlertDialog
       v-model:open="confirmDeleteApplication"
