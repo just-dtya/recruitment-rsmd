@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createEducationLevelSchema,
   createEmploymentTypeSchema,
+  createPositionSchema,
+  formationCodeSettingSchema,
   updateEmploymentTypeSchema,
   updatePositionSchema,
 } from '../src/modules/master-data/master-data.schema.js';
@@ -25,6 +28,40 @@ describe('createEmploymentTypeSchema', () => {
     expect(
       createEmploymentTypeSchema.safeParse({ code: 'pppk', name: 'PPPK', sortOrder: -1 }).success,
     ).toBe(false);
+  });
+});
+
+describe('createPositionSchema kode jabatan 3 digit', () => {
+  const valid = { code: 'ANADAT-01', positionCode: '101', name: 'Analis Data', workUnitId: 1 };
+
+  it('menerima kode 3 digit', () => {
+    expect(createPositionSchema.safeParse(valid).success).toBe(true);
+  });
+
+  it('menolak kode bukan 3 digit angka', () => {
+    expect(createPositionSchema.safeParse({ ...valid, positionCode: '10' }).success).toBe(false);
+    expect(createPositionSchema.safeParse({ ...valid, positionCode: '10A' }).success).toBe(false);
+    expect(createPositionSchema.safeParse({ ...valid, positionCode: '1011' }).success).toBe(false);
+  });
+});
+
+describe('createEducationLevelSchema', () => {
+  it('menormalisasi kode menjadi huruf besar', () => {
+    const result = createEducationLevelSchema.parse({ code: ' s1 ', name: 'Sarjana' });
+    expect(result.code).toBe('S1');
+  });
+});
+
+describe('formationCodeSettingSchema', () => {
+  it('menormalisasi kode RSUD menjadi huruf besar tanpa simbol', () => {
+    const result = formationCodeSettingSchema.parse({ hospitalCode: 'rsud', nextSequence: 5 });
+    expect(result.hospitalCode).toBe('RSUD');
+    expect(result.nextSequence).toBe(5);
+  });
+
+  it('menolak kode RSUD bersimbol dan nomor urut nol', () => {
+    expect(formationCodeSettingSchema.safeParse({ hospitalCode: 'RSUD-X', nextSequence: 1 }).success).toBe(false);
+    expect(formationCodeSettingSchema.safeParse({ hospitalCode: 'RSUD', nextSequence: 0 }).success).toBe(false);
   });
 });
 

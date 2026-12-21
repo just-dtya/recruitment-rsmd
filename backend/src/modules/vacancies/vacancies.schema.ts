@@ -5,6 +5,7 @@ const jsonRecord = z.record(z.string(), z.unknown());
 const vacancyShape = {
   title: z.string().trim().min(3, 'Judul minimal 3 karakter.').max(180),
   positionId: z.number().int().positive('Jabatan wajib dipilih.'),
+  educationLevelId: z.number().int().positive('Kualifikasi pendidikan tidak valid.').nullable().optional(),
   description: z.string().trim().min(10, 'Deskripsi minimal 10 karakter.').max(10_000),
   employmentType: z.string().trim().min(1, 'Jenis kepegawaian wajib diisi.').max(40),
   quota: z.number().int().positive('Kuota minimal 1.').max(100_000),

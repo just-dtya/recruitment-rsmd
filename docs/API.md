@@ -199,9 +199,11 @@ Semua endpoint admin di bawah memerlukan sesi + role `admin` atau `hrd`, dan req
 | GET | `/admin/master-data/employment-types` | Daftar jenis kepegawaian aktif; urut `sortOrder`, lalu nama |
 | POST | `/admin/master-data/employment-types` | Buat jenis kepegawaian `{code,name,sortOrder?}`; kode duplikat `409 CODE_TAKEN` |
 | PATCH | `/admin/master-data/{work-units\|positions\|employment-types}/{id}` | Ubah master (parsial); kode duplikat `409 CODE_TAKEN`, jabatan dengan unit tidak aktif `400 WORK_UNIT_INVALID` |
+| GET/POST/PATCH/DELETE | `/admin/master-data/education-levels` | Jenjang pendidikan (kode dipakai pada kualifikasi lowongan & kode formasi) |
+| GET/PUT | `/admin/master-data/formation-code-setting` | Kode RSUD + nomor urut berikutnya untuk kode formasi |
 | DELETE | `/admin/master-data/{work-units\|positions\|employment-types}/{id}` | Hapus permanen (`204`); bila masih dipakai lowongan/jabatan ditolak `409 …_IN_USE` |
 | GET | `/admin/vacancies?status=` | Daftar semua lowongan; filter opsional `DRAFT/PUBLISHED/CLOSED/ARCHIVED` |
-| POST | `/admin/vacancies` | Buat lowongan draft; `code`/`slug` dibuat otomatis, unit kerja mengikuti jabatan |
+| POST | `/admin/vacancies` | Buat lowongan draft; `code`/`slug` dibuat otomatis, unit kerja mengikuti jabatan; `formationCode` (`<RSUD>-<jabatan 3 digit>-<pendidikan>-<urut 3 digit>`) dibuat otomatis dari kualifikasi pendidikan yang dipilih |
 | GET | `/admin/vacancies/{id}` | Detail lowongan admin |
 | PATCH | `/admin/vacancies/{id}` | Ubah lowongan; hanya `DRAFT`, selain itu `409 VACANCY_LOCKED` |
 | POST | `/admin/vacancies/{id}/publish` | `DRAFT → PUBLISHED` |

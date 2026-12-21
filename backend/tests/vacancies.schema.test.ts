@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { buildFormationCode } from '../src/modules/vacancies/vacancies.service.js';
 import { vacancyCreateSchema, vacancyUpdateSchema } from '../src/modules/vacancies/vacancies.schema.js';
 
 const valid = {
@@ -24,6 +25,13 @@ describe('vacancyCreateSchema', () => {
 
   it('menolak kuota nol', () => {
     expect(vacancyCreateSchema.safeParse({ ...valid, quota: 0 }).success).toBe(false);
+  });
+});
+
+describe('buildFormationCode', () => {
+  it('menyusun kode RSUD-jabatan-pendidikan-nomor urut', () => {
+    expect(buildFormationCode('RSUD', '101', 'S1', 1)).toBe('RSUD-101-S1-001');
+    expect(buildFormationCode('rsud x', '042', 'D3', 12)).toBe('RSUDX-042-D3-012');
   });
 });
 

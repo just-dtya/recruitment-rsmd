@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowUp, ArrowUpDown, Inbox, Printer, Search } from 'lucide-vue-next'
+import { ArrowDown, ArrowUp, ArrowUpDown, IdCard, Inbox, Printer, Search } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { toast } from 'vue-sonner'
 import AdminApplicationDetailPanel from '@/components/app/AdminApplicationDetailPanel.vue'
@@ -152,8 +152,11 @@ async function handleRowTransition(application: AdminApplicationSummary, toStatu
   }
 }
 
-function openRowPreview(application: AdminApplicationSummary) {
+const previewInitialTab = ref<'pdf' | 'card'>('pdf')
+
+function openRowPreview(application: AdminApplicationSummary, tab: 'pdf' | 'card' = 'pdf') {
   previewApplicationId.value = application.id
+  previewInitialTab.value = tab
   previewOpen.value = true
 }
 
@@ -356,6 +359,16 @@ onMounted(() => {
                       >
                         <Printer class="size-4" />
                       </Button>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        class="size-11 shrink-0"
+                        :aria-label="`Kartu Tanda Peserta ${application.applicant.name}`"
+                        title="Kartu Tanda Peserta"
+                        @click="openRowPreview(application, 'card')"
+                      >
+                        <IdCard class="size-4" />
+                      </Button>
                       <template v-if="nextStatusesFor(application.status).length > 0">
                         <Button
                           v-for="(status, index) in nextStatusesFor(application.status)"
@@ -429,6 +442,7 @@ onMounted(() => {
       <ApplicantPdfPreviewDialog
         v-model:open="previewOpen"
         :application-id="previewApplicationId"
+        :initial-tab="previewInitialTab"
       />
     </div>
   </div>

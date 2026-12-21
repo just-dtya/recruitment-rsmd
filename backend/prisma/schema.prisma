@@ -347,9 +347,10 @@ model WorkUnit {
 }
 
 model Position {
-  id         Int      @id @default(autoincrement())
-  code       String   @unique @db.VarChar(30)
-  name       String   @db.VarChar(150)
+  id           Int      @id @default(autoincrement())
+  code         String   @unique @db.VarChar(30)
+  positionCode String   @unique @default("") @db.VarChar(3)
+  name         String   @db.VarChar(150)
   workUnitId Int
   isActive   Boolean  @default(true)
   createdAt  DateTime @default(now()) @db.Timestamptz
@@ -369,6 +370,7 @@ model EducationLevel {
   isActive  Boolean @default(true)
 
   profiles ApplicantProfile[]
+  vacancies Vacancy[]
 
   @@map("education_levels")
 }
@@ -405,6 +407,16 @@ model EmploymentType {
   @@map("employment_types")
 }
 
+model FormationCodeSetting {
+  id              Int      @id @default(autoincrement())
+  hospitalCode    String   @unique @db.VarChar(20)
+  nextSequence    Int      @default(1)
+  createdAt       DateTime @default(now()) @db.Timestamptz
+  updatedAt       DateTime @updatedAt @db.Timestamptz
+
+  @@map("formation_code_settings")
+}
+
 model Setting {
   key       String   @id @db.VarChar(80)
   value     Json
@@ -425,6 +437,8 @@ model Vacancy {
   title                 String        @db.VarChar(180)
   positionId            Int
   workUnitId            Int
+  educationLevelId      Int?
+  formationCode         String?       @unique @db.VarChar(40)
   description           String        @db.Text
   employmentType        String        @db.VarChar(40)
   quota                 Int
@@ -442,6 +456,7 @@ model Vacancy {
 
   position            Position             @relation(fields: [positionId], references: [id], onDelete: Restrict)
   workUnit            WorkUnit             @relation(fields: [workUnitId], references: [id], onDelete: Restrict)
+  educationLevel      EducationLevel?      @relation(fields: [educationLevelId], references: [id], onDelete: SetNull)
   formTemplateVersion FormTemplateVersion? @relation(fields: [formTemplateVersionId], references: [id], onDelete: Restrict)
   creator             User                 @relation("VacancyCreator", fields: [createdBy], references: [id], onDelete: Restrict)
   employmentTypeRef   EmploymentType       @relation(fields: [employmentType], references: [code], onDelete: Restrict)
@@ -547,6 +562,7 @@ model ScreeningCriterion {
 model Application {
   id                    Int               @id @default(autoincrement())
   code                  String            @unique @db.VarChar(30)
+  participantNo         String?           @unique @db.VarChar(60)
   vacancyId             Int
   userId                Int
   formTemplateVersionId Int

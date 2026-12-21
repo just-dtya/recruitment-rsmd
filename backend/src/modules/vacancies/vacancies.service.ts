@@ -6,10 +6,16 @@ import { AppError, ConflictError, NotFoundError } from '../../lib/errors.js';
 import { prisma } from '../../lib/prisma.js';
 import { assertPublishedVersion } from '../forms/forms.service.js';
 import type { VacancyCreateInput, VacancyUpdateInput } from './vacancies.schema.js';
+import { formationPrefix, getFormationCodeSetting, nextFormationSequence } from '../master-data/master-data.service.js';
+
+export function buildFormationCode(hospitalCode: string, positionCode: string, educationCode: string, sequence: number): string {
+  return `${formationPrefix(hospitalCode)}-${positionCode}-${educationCode}-${String(sequence).padStart(3, '0')}`;
+}
 
 const vacancyInclude = {
   position: { include: { workUnit: true } },
   workUnit: true,
+  educationLevel: true,
 } satisfies Prisma.VacancyInclude;
 
 type VacancyWithRelations = Prisma.VacancyGetPayload<{ include: typeof vacancyInclude }>;
@@ -111,6 +117,15 @@ export async function getAdminVacancy(id: number) {
   return withOr404(await prisma.vacancy.findUnique({ where: { id }, include: vacancyInclude }));
 }
 
+async function assertEducationLevel(id?: number | null) {
+  if (id === undefined || id === null) return null;
+  const level = await prisma.educationLevel.findUnique({ where: { id } });
+  if (!level || !level.isActive) {
+    throw new AppError(400, 'EDUCATION_LEVEL_INVALID', 'Kualifikasi pendidikan tidak ditemukan atau tidak aktif.');
+  }
+  return level;
+}
+
 async function assertEmploymentType(code: string) {
   const employmentType = await prisma.employmentType.findUnique({ where: { code } });
   if (!employmentType || !employmentType.isActive) {
@@ -131,12 +146,23 @@ export async function createVacancy(input: VacancyCreateInput, createdBy: number
     throw new AppError(400, 'POSITION_INVALID', 'Jabatan tidak ditemukan atau tidak aktif.');
   }
   await assertEmploymentType(input.employmentType);
+  const educationLevel = await assertEducationLevel(input.educationLevelId);
 
   if (input.formTemplateVersionId) {
     await assertPublishedVersion(input.formTemplateVersionId);
   }
 
   const [code, slug] = await Promise.all([uniqueCode(), uniqueSlug(input.title)]);
+  const formationSetting = await getFormationCodeSetting();
+  const hospitalCode = formationSetting?.hospitalCode ?? 'RSUD';
+  if (!/^\d{3}$/.test(position.positionCode)) {
+    throw new AppError(400, 'POSITION_CODE_INVALID', 'Jabatan belum memiliki kode jabatan 3 digit yang valid.');
+  }
+  if (!educationLevel) {
+    throw new AppError(400, 'EDUCATION_LEVEL_REQUIRED', 'Kualifikasi pendidikan wajib ditetapkan untuk membuat kode formasi.');
+  }
+  const sequence = await nextFormationSequence();
+  const formationCode = buildFormationCode(hospitalCode, position.positionCode, educationLevel.code, sequence);
 
   return prisma.vacancy.create({
     data: {
@@ -145,6 +171,8 @@ export async function createVacancy(input: VacancyCreateInput, createdBy: number
       title: input.title,
       positionId: position.id,
       workUnitId: position.workUnitId,
+      educationLevelId: educationLevel.id,
+      formationCode,
       description: input.description,
       employmentType: input.employmentType,
       quota: input.quota,
@@ -175,6 +203,10 @@ export async function updateVacancy(id: number, input: VacancyUpdateInput) {
     await assertEmploymentType(input.employmentType);
   }
 
+  if (input.educationLevelId !== undefined) {
+    await assertEducationLevel(input.educationLevelId);
+  }
+
   return prisma.vacancy.update({
     where: { id },
     data: {
@@ -187,6 +219,7 @@ export async function updateVacancy(id: number, input: VacancyUpdateInput) {
       closedAt: input.closedAt,
       announcementAt: input.announcementAt,
       formTemplateVersionId: input.formTemplateVersionId,
+      educationLevelId: input.educationLevelId,
       requirements: input.requirements as Prisma.InputJsonValue | undefined,
       scoringWeights: input.scoringWeights as Prisma.InputJsonValue | undefined,
     },

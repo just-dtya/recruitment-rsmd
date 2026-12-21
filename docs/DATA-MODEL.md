@@ -114,7 +114,7 @@ Session login disimpan di Redis dengan cookie `pp_session`, bukan di DB. Cookie 
 
 ### `positions`
 
-`id`, `code` unique, `name`, `work_unit_id`, `is_active`, `timestamps`.
+`id`, `code` unique, `position_code` unique (varchar 3, tepat 3 digit angka), `name`, `work_unit_id`, `is_active`, `timestamps`.
 
 ### `education_levels`
 
@@ -142,6 +142,10 @@ Contoh: SMA/SMK, D3, D4, S1, S2, S3.
 
 Contoh: `tetap` (Tetap), `kontrak` (Kontrak), `harian` (Harian Lepas), `magang` (Magang). Baris baru dibuat lewat `POST /admin/master-data/employment-types`.
 
+### `formation_code_settings`
+
+`id`, `hospital_code` unique (varchar 20, awalan kode formasi, mis. `RSUD`), `next_sequence` (nomor urut formasi berikutnya), `timestamps`. Satu baris aktif; nomor urut dipakai lalu dinaikkan otomatis setiap lowongan baru dibuat.
+
 ### `settings`
 
 `key` string PK, `value` jsonb, `updated_by`, `updated_at`. Untuk identitas instansi, retensi, batas upload, dan konfigurasi lain yang tidak sensitif.
@@ -158,6 +162,8 @@ Contoh: `tetap` (Tetap), `kontrak` (Kontrak), `harian` (Harian Lepas), `magang` 
 | title | string | |
 | position_id | FK positions | |
 | work_unit_id | FK work_units | |
+| education_level_id | FK education_levels nullable (set null) | kualifikasi pendidikan formasi |
+| formation_code | string unique nullable | `<kode RSUD>-<jabatan 3 digit>-<kode pendidikan>-<nomor urut 3 digit>`, mis. `RSUD-101-S1-001` |
 | description | text | |
 | employment_type | FK employment_types.code (restrict) | tetap/kontrak/dll; harus kode aktif di master |
 | quota | smallint | |

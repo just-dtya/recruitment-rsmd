@@ -35,7 +35,7 @@ function isPrivilegedReader(viewer: StaffViewer): boolean {
 }
 
 const staffDetailInclude = {
-  vacancy: { include: { position: true, workUnit: true } },
+  vacancy: { include: { position: true, workUnit: true, educationLevel: true } },
   user: { select: { id: true, name: true, email: true } },
   formTemplateVersion: { include: { formTemplate: true } },
   submission: true,
@@ -61,6 +61,7 @@ function serializeStaffDetail(app: StaffApplication) {
     id: app.id,
     code: app.code,
     status: app.status,
+    participantNo: app.participantNo,
     decision: app.decision,
     decidedAt: app.decidedAt,
     submittedAt: app.submittedAt,
@@ -72,6 +73,10 @@ function serializeStaffDetail(app: StaffApplication) {
       title: app.vacancy.title,
       slug: app.vacancy.slug,
       code: app.vacancy.code,
+      formationCode: app.vacancy.formationCode,
+      educationLevel: app.vacancy.educationLevel
+        ? { id: app.vacancy.educationLevel.id, code: app.vacancy.educationLevel.code, name: app.vacancy.educationLevel.name }
+        : null,
       position: app.vacancy.position.name,
       workUnit: app.vacancy.workUnit.name,
       quota: app.vacancy.quota,
@@ -167,6 +172,7 @@ export async function listStaffApplications(viewer: StaffViewer, query: ListAppl
     items: items.map((app) => ({
       id: app.id,
       code: app.code,
+      participantNo: app.participantNo,
       status: app.status,
       submittedAt: app.submittedAt,
       createdAt: app.createdAt,

@@ -9,10 +9,17 @@ export interface WorkUnit {
 export interface Position {
   id: number
   code: string
+  positionCode?: string
   name: string
   workUnitId: number
   isActive: boolean
   workUnit?: { id: number; name: string }
+}
+
+export interface FormationCodeSetting {
+  id: number
+  hospitalCode: string
+  nextSequence: number
 }
 
 export interface EducationLevel {
@@ -54,6 +61,9 @@ export type VacancyStatus = 'DRAFT' | 'PUBLISHED' | 'CLOSED' | 'ARCHIVED'
 export interface Vacancy {
   id: number
   code: string
+  formationCode?: string | null
+  educationLevelId?: number | null
+  educationLevel?: EducationLevel | null
   slug: string
   title: string
   description: string
@@ -173,12 +183,15 @@ export interface ApplicationTimelineItem {
 export interface ApplicationDetail {
   id: number
   code: string
+  participantNo?: string | null
   status: string
   vacancy: {
     id: number
     title: string
     slug: string
     code: string
+    formationCode?: string | null
+    educationLevel?: { id: number; code: string; name: string } | null
     position: string
     workUnit: string
     quota: number
@@ -243,6 +256,7 @@ export const NEXT_STATUSES: Record<string, string[]> = {
 export interface AdminApplicationSummary {
   id: number
   code: string
+  participantNo?: string | null
   status: string
   submittedAt: string | null
   createdAt: string

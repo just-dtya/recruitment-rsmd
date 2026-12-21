@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Briefcase, Building2, CalendarRange, MapPin, Users } from 'lucide-vue-next'
+import { ArrowLeft, Briefcase, Building2, CalendarRange, GraduationCap, MapPin, Users } from 'lucide-vue-next'
 import { onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
@@ -139,6 +139,16 @@ onMounted(load)
               <MapPin class="size-4" /> Lokasi
             </span>
             <CardTitle class="text-base">{{ vacancy.location ?? 'Menyesuaikan' }}</CardTitle>
+          </CardHeader>
+        </Card>
+        <Card v-if="vacancy.educationLevel">
+          <CardHeader class="space-y-1.5">
+            <span class="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+              <GraduationCap class="size-4" /> Kualifikasi pendidikan
+            </span>
+            <CardTitle class="text-base">
+              {{ vacancy.educationLevel.code }} - {{ vacancy.educationLevel.name }}
+            </CardTitle>
           </CardHeader>
         </Card>
         <Card>

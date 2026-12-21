@@ -154,6 +154,25 @@ async function main() {
     });
   }
 
+  const formationSetting = await prisma.formationCodeSetting.upsert({
+    where: { hospitalCode: 'RSUD' },
+    update: {},
+    create: { hospitalCode: 'RSUD', nextSequence: 1 },
+  });
+  const maxSequence = await prisma.vacancy.aggregate({
+    where: { formationCode: { startsWith: 'RSUD-' } },
+    _max: { formationCode: true },
+  });
+  if (maxSequence._max.formationCode) {
+    const last = Number(maxSequence._max.formationCode.split('-').pop());
+    if (Number.isInteger(last) && formationSetting.nextSequence <= last) {
+      await prisma.formationCodeSetting.update({
+        where: { hospitalCode: 'RSUD' },
+        data: { nextSequence: last + 1 },
+      });
+    }
+  }
+
   // Akun staff awal (opsional): set SEED_STAFF_EMAIL, SEED_STAFF_PASSWORD,
   // dan SEED_STAFF_ROLE (admin|hrd, default hrd) sebelum menjalankan seed.
   const staffEmail = process.env.SEED_STAFF_EMAIL?.trim().toLowerCase();

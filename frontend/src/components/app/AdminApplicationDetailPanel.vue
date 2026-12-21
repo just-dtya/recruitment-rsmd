@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Briefcase, Check, File, FileText, Printer, Trash2, X } from 'lucide-vue-next'
+import { Briefcase, Check, File, FileText, IdCard, Printer, Trash2, X } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { toast } from 'vue-sonner'
 import EmptyState from '@/components/app/EmptyState.vue'
@@ -42,6 +42,12 @@ const confirmDeleteApplication = ref(false)
 const deletingApplication = ref(false)
 const deletingDoc = ref(false)
 const pdfPreviewOpen = ref(false)
+const pdfPreviewTab = ref<'pdf' | 'card'>('pdf')
+
+function openPdfPreview(tab: 'pdf' | 'card') {
+  pdfPreviewTab.value = tab
+  pdfPreviewOpen.value = true
+}
 const deleteDocDialogOpen = computed({
   get: () => confirmingDeleteDocId.value !== null,
   set: (value) => {
@@ -253,9 +259,13 @@ onMounted(() => {
           <Badge variant="outline" class="shrink-0">
             {{ applicationStatusLabel(detail.status) }}
           </Badge>
-          <Button variant="outline" size="sm" class="min-h-11" @click="pdfPreviewOpen = true">
+          <Button variant="outline" size="sm" class="min-h-11" @click="openPdfPreview('pdf')">
             <Printer class="size-4" />
             Preview PDF
+          </Button>
+          <Button variant="outline" size="sm" class="min-h-11" @click="openPdfPreview('card')">
+            <IdCard class="size-4" />
+            Kartu Peserta
           </Button>
           <template v-if="canWrite">
             <Button
@@ -414,6 +424,7 @@ onMounted(() => {
         v-model:open="pdfPreviewOpen"
         :application-id="applicationId"
         :detail="detail"
+        :initial-tab="pdfPreviewTab"
       />
 
       <Dialog

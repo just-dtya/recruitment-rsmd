@@ -23,6 +23,7 @@ import { formatDateID } from '@/lib/format'
 import {
   employmentTypeLabel,
   vacancyStatusLabel,
+  type EducationLevel,
   type EmploymentType,
   type FormVersion,
   type Position,
@@ -33,6 +34,7 @@ const vacancies = ref<Vacancy[]>([])
 const positions = ref<Position[]>([])
 const formVersions = ref<FormVersion[]>([])
 const employmentTypeOptions = ref<EmploymentType[]>([])
+const educationLevelOptions = ref<EducationLevel[]>([])
 const loading = ref(true)
 const submitting = ref(false)
 const actingId = ref<number | null>(null)
@@ -52,6 +54,7 @@ const createOpen = ref(false)
 const form = reactive({
   title: '',
   positionId: '',
+  educationLevelId: '',
   formVersionId: '',
   employmentType: '',
   quota: 1,
@@ -63,6 +66,12 @@ const form = reactive({
 
 function employmentTypeName(code: string): string {
   return employmentTypeOptions.value.find((item) => item.code === code)?.name ?? employmentTypeLabel(code)
+}
+
+function educationLevelName(vacancy: Vacancy): string {
+  if (vacancy.educationLevel?.name) return vacancy.educationLevel.name
+  const found = educationLevelOptions.value.find((item) => item.id === vacancy.educationLevelId)
+  return found ? `${found.code} - ${found.name}` : '—'
 }
 
 const hasPositions = computed(() => positions.value.length > 0)
@@ -81,16 +90,19 @@ async function loadAll() {
   loading.value = true
   error.value = null
   try {
-    const [vacancyData, positionData, formVersionData, employmentTypeData] = await Promise.all([
-      apiFetch<Vacancy[]>('/admin/vacancies'),
-      apiFetch<Position[]>('/admin/master-data/positions'),
-      apiFetch<FormVersion[]>('/admin/form-template-versions?status=PUBLISHED'),
-      apiFetch<EmploymentType[]>('/admin/master-data/employment-types'),
-    ])
+    const [vacancyData, positionData, formVersionData, employmentTypeData, educationLevelData] =
+      await Promise.all([
+        apiFetch<Vacancy[]>('/admin/vacancies'),
+        apiFetch<Position[]>('/admin/master-data/positions'),
+        apiFetch<FormVersion[]>('/admin/form-template-versions?status=PUBLISHED'),
+        apiFetch<EmploymentType[]>('/admin/master-data/employment-types'),
+        apiFetch<EducationLevel[]>('/admin/master-data/education-levels'),
+      ])
     vacancies.value = vacancyData
     positions.value = positionData
     formVersions.value = formVersionData
     employmentTypeOptions.value = employmentTypeData
+    educationLevelOptions.value = educationLevelData
     if (!employmentTypeData.some((item) => item.code === form.employmentType)) {
       form.employmentType =
         employmentTypeData.find((item) => item.code === 'tetap')?.code ??
@@ -129,6 +141,10 @@ async function handleSubmit() {
     toast.error('Pilih jenis kepegawaian terlebih dahulu.')
     return
   }
+  if (!form.educationLevelId) {
+    toast.error('Pilih kualifikasi pendidikan terlebih dahulu.')
+    return
+  }
   if (!Number.isInteger(Number(form.quota)) || Number(form.quota) < 1) {
     toast.error('Kuota minimal 1 orang.')
     return
@@ -154,6 +170,7 @@ async function handleSubmit() {
         positionId: Number(form.positionId),
         description: form.description,
         employmentType: form.employmentType,
+        educationLevelId: Number(form.educationLevelId),
         quota: Number(form.quota),
         location: form.location || undefined,
         openedAt: toIso(form.openedAt),
@@ -349,6 +366,39 @@ onMounted(loadAll)
               </div>
             </div>
             <div class="space-y-1.5">
+              <Label for="vacancy-education">Kualifikasi pendidikan</Label>
+              <Select
+                id="vacancy-education"
+                v-model="form.educationLevelId"
+                :disabled="educationLevelOptions.length === 0"
+              >
+                <SelectTrigger>
+                  <SelectValue
+                    :placeholder="
+                      educationLevelOptions.length
+                        ? 'Pilih jenjang pendidikan'
+                        : 'Belum ada jenjang pendidikan'
+                    "
+                  />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="level in educationLevelOptions"
+                    :key="level.id"
+                    :value="String(level.id)"
+                  >
+                    {{ level.code }} - {{ level.name }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <p
+                v-if="educationLevelOptions.length === 0 && !loading"
+                class="text-xs text-muted-foreground"
+              >
+                Tambahkan jenjang pendidikan di halaman Master data terlebih dahulu.
+              </p>
+            </div>
+            <div class="space-y-1.5">
               <Label for="vacancy-location">Lokasi penempatan</Label>
               <Input id="vacancy-location" v-model="form.location" placeholder="Jakarta" />
             </div>
@@ -440,7 +490,7 @@ onMounted(loadAll)
                 <TableCell>
                   <span class="block max-w-64 truncate font-medium">{{ vacancy.title }}</span>
                   <span class="block max-w-64 truncate text-xs text-muted-foreground">
-                    {{ vacancy.code }} • {{ vacancy.position.name }} • {{ vacancy.workUnit.name }}
+                    {{ vacancy.formationCode ? `Kode formasi: ${vacancy.formationCode} • ` : '' }}{{ vacancy.code }} • {{ vacancy.position.name }} • {{ vacancy.workUnit.name }} • Pendidikan: {{ educationLevelName(vacancy) }}
                   </span>
                 </TableCell>
                 <TableCell>

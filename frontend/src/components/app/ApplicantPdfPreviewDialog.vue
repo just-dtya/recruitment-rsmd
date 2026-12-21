@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { RefreshCw } from 'lucide-vue-next'
+import { IdCard, RefreshCw } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -13,13 +13,18 @@ import {
   OCR_STATUS_LABEL,
   type FetchDocumentBytes,
 } from '@/lib/pdf-applicant'
+import { buildParticipantCardPdf } from '@/lib/participant-card'
 import { ApiError, apiFetch } from '@/lib/api'
 import type { AdminApplicationDetail, ApplicationDocument } from '@/types/recruitment'
 
-const props = defineProps<{
-  applicationId: number | null
-  detail?: AdminApplicationDetail | null
-}>()
+const props = withDefaults(
+  defineProps<{
+    applicationId: number | null
+    detail?: AdminApplicationDetail | null
+    initialTab?: 'pdf' | 'card'
+  }>(),
+  { initialTab: 'pdf' },
+)
 
 const open = defineModel<boolean>('open', { default: false })
 
@@ -28,6 +33,8 @@ const loadError = ref<string | null>(null)
 const currentDetail = ref<AdminApplicationDetail | null>(null)
 const docUrls = reactive<Record<number, string>>({})
 const pdfUrl = ref<string | null>(null)
+const cardUrl = ref<string | null>(null)
+const activeTab = ref<'pdf' | 'card'>('pdf')
 
 const title = computed(() =>
   currentDetail.value ? `Preview PDF — ${currentDetail.value.code}` : 'Preview PDF',
@@ -42,6 +49,10 @@ function revokePdf() {
   if (pdfUrl.value) {
     URL.revokeObjectURL(pdfUrl.value)
     pdfUrl.value = null
+  }
+  if (cardUrl.value) {
+    URL.revokeObjectURL(cardUrl.value)
+    cardUrl.value = null
   }
 }
 
@@ -82,8 +93,32 @@ async function load() {
       (await apiFetch<AdminApplicationDetail>(`/admin/applications/${props.applicationId}`))
     currentDetail.value = detail
     await loadDocumentUrls(detail)
-    const blob = await buildApplicantPdf(detail, createAnswerResolver(detail), makeFetchBytes())
+    const fetchBytes = makeFetchBytes()
+    const blob = await buildApplicantPdf(detail, createAnswerResolver(detail), fetchBytes)
     pdfUrl.value = URL.createObjectURL(blob)
+
+    let logoBytes: ArrayBuffer | null = null
+    try {
+      const logoRes = await fetch('/icon_rsmd.png', { credentials: 'same-origin' })
+      if (logoRes.ok) logoBytes = await logoRes.arrayBuffer()
+    } catch {
+      logoBytes = null
+    }
+    const photoDoc = detail.documents.find(
+      (doc) =>
+        doc.mimeType.startsWith('image/') &&
+        (doc.documentTypeName.toLowerCase().includes('foto') ||
+          (doc.fieldKey ?? '').toLowerCase().includes('foto')),
+    )
+    const photo = photoDoc ? await fetchBytes(photoDoc) : null
+    const cardBlob = await buildParticipantCardPdf({
+      detail,
+      logoPngBytes: logoBytes,
+      photoBytes: photo?.bytes ?? null,
+      photoMimeType: photo?.mimeType,
+    })
+    cardUrl.value = URL.createObjectURL(cardBlob)
+    activeTab.value = props.initialTab
   } catch (caught) {
     loadError.value =
       caught instanceof ApiError ? caught.message : 'Preview PDF tidak dapat dimuat.'
@@ -141,7 +176,26 @@ onBeforeUnmount(revokePdf)
     </Alert>
 
     <div v-else-if="currentDetail" class="space-y-5">
-      <div>
+      <div class="flex flex-wrap gap-2">
+        <Button
+          :variant="activeTab === 'pdf' ? 'default' : 'outline'"
+          class="min-h-11"
+          @click="activeTab = 'pdf'"
+        >
+          Berkas PDF
+        </Button>
+        <Button
+          :variant="activeTab === 'card' ? 'default' : 'outline'"
+          class="min-h-11"
+          @click="activeTab = 'card'"
+        >
+          <IdCard class="size-4" />
+          Kartu Tanda Peserta
+          <span v-if="!currentDetail.participantNo" class="text-xs opacity-80">(belum ada nomor)</span>
+        </Button>
+      </div>
+
+      <div v-if="activeTab === 'pdf'">
         <p class="mb-2 text-sm font-medium">Berkas PDF</p>
         <iframe
           v-if="pdfUrl"
@@ -150,6 +204,19 @@ onBeforeUnmount(revokePdf)
           class="h-[62vh] w-full rounded-md border border-border bg-white"
         />
         <Skeleton v-else class="h-[62vh] w-full" />
+      </div>
+      <div v-else>
+        <p class="mb-2 text-sm font-medium">Kartu Tanda Peserta</p>
+        <iframe
+          v-if="cardUrl"
+          :src="cardUrl"
+          title="Kartu Tanda Peserta"
+          class="h-[48vh] w-full rounded-md border border-border bg-white"
+        />
+        <Skeleton v-else class="h-[48vh] w-full" />
+        <p v-if="!currentDetail.participantNo" class="mt-2 text-xs text-muted-foreground">
+          Nomor peserta belum tersedia karena lamaran belum dikirim.
+        </p>
       </div>
 
       <div>

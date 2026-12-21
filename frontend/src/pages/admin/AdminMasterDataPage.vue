@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Briefcase, Building2, Pencil, Plus, Trash2, Users } from 'lucide-vue-next'
+import { Briefcase, Building2, GraduationCap, Hash, Pencil, Plus, Trash2, Users } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { toast } from 'vue-sonner'
 import EmptyState from '@/components/app/EmptyState.vue'
@@ -15,35 +15,52 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ApiError, apiFetch } from '@/lib/api'
-import type { EmploymentType, Position, WorkUnit } from '@/types/recruitment'
+import type {
+  EducationLevel,
+  EmploymentType,
+  FormationCodeSetting,
+  Position,
+  WorkUnit,
+} from '@/types/recruitment'
 
-type MasterKind = 'work-units' | 'positions' | 'employment-types'
+type MasterKind = 'work-units' | 'positions' | 'employment-types' | 'education-levels' | 'formation-code'
 
 const kindOptions: { value: MasterKind; label: string; singular: string }[] = [
   { value: 'work-units', label: 'Unit kerja', singular: 'unit kerja' },
   { value: 'positions', label: 'Jabatan', singular: 'jabatan' },
   { value: 'employment-types', label: 'Jenis kepegawaian', singular: 'jenis kepegawaian' },
+  { value: 'education-levels', label: 'Jenjang pendidikan', singular: 'jenjang pendidikan' },
+  { value: 'formation-code', label: 'Kode RSUD & nomor urut', singular: 'kode RSUD' },
 ]
 
 const kind = ref<MasterKind>('work-units')
 const workUnits = ref<WorkUnit[]>([])
 const positions = ref<Position[]>([])
 const employmentTypes = ref<EmploymentType[]>([])
+const educationLevels = ref<EducationLevel[]>([])
+const formationSetting = ref<FormationCodeSetting | null>(null)
 const loading = ref(true)
 const error = ref<string | null>(null)
 const savingUnit = ref(false)
 const savingPosition = ref(false)
 const savingEmploymentType = ref(false)
+const savingEducationLevel = ref(false)
+const savingFormation = ref(false)
 const unitOpen = ref(false)
 const positionOpen = ref(false)
 const employmentTypeOpen = ref(false)
+const educationLevelOpen = ref(false)
+const formationOpen = ref(false)
 const editingUnitId = ref<number | null>(null)
 const editingPositionId = ref<number | null>(null)
 const editingEmploymentTypeId = ref<number | null>(null)
+const editingEducationLevelId = ref<number | null>(null)
 
 const unitForm = reactive({ code: '', name: '' })
-const positionForm = reactive({ code: '', name: '', workUnitId: '' })
+const positionForm = reactive({ code: '', positionCode: '', name: '', workUnitId: '' })
 const employmentTypeForm = reactive({ code: '', name: '', sortOrder: '' })
+const educationLevelForm = reactive({ code: '', name: '', sortOrder: '' })
+const formationForm = reactive({ hospitalCode: '', nextSequence: '' })
 
 const activeKind = computed(
   () => kindOptions.find((item) => item.value === kind.value) ?? kindOptions[0]!,
@@ -62,9 +79,29 @@ const displayRows = computed(() => {
     return positions.value.map((item) => ({
       id: item.id,
       name: item.name,
-      code: item.code,
+      code: `${item.code} - Jabatan ${item.positionCode ?? '—'}`,
       note: item.workUnit?.name ?? '—',
     }))
+  }
+  if (kind.value === 'education-levels') {
+    return educationLevels.value.map((item) => ({
+      id: item.id,
+      name: item.name,
+      code: item.code,
+      note: `Urutan ${item.sortOrder}`,
+    }))
+  }
+  if (kind.value === 'formation-code') {
+    return formationSetting.value
+      ? [
+          {
+            id: formationSetting.value.id,
+            name: 'Kode RSUD & nomor urut formasi',
+            code: formationSetting.value.hospitalCode,
+            note: `Nomor urut berikutnya: ${String(formationSetting.value.nextSequence).padStart(3, '0')}`,
+          },
+        ]
+      : []
   }
   return employmentTypes.value.map((item) => ({
     id: item.id,
@@ -73,6 +110,7 @@ const displayRows = computed(() => {
     note: `Urutan ${item.sortOrder}`,
   }))
 })
+const canCreateKind = computed(() => kind.value !== 'formation-code')
 
 const deleteTarget = ref<{ kind: MasterKind; id: number; name: string } | null>(null)
 const deleting = ref(false)
@@ -91,14 +129,18 @@ async function loadAll() {
   loading.value = true
   error.value = null
   try {
-    const [units, pos, types] = await Promise.all([
+    const [units, pos, types, levels, formation] = await Promise.all([
       apiFetch<WorkUnit[]>('/admin/master-data/work-units'),
       apiFetch<Position[]>('/admin/master-data/positions'),
       apiFetch<EmploymentType[]>('/admin/master-data/employment-types'),
+      apiFetch<EducationLevel[]>('/admin/master-data/education-levels'),
+      apiFetch<FormationCodeSetting | null>('/admin/master-data/formation-code-setting'),
     ])
     workUnits.value = units
     positions.value = pos
     employmentTypes.value = types
+    educationLevels.value = levels
+    formationSetting.value = formation
   } catch (caught) {
     error.value = caught instanceof ApiError ? caught.message : 'Master data tidak dapat dimuat.'
   } finally {
@@ -115,9 +157,16 @@ function openCreate() {
   } else if (kind.value === 'positions') {
     editingPositionId.value = null
     positionForm.code = ''
+    positionForm.positionCode = ''
     positionForm.name = ''
     positionForm.workUnitId = ''
     positionOpen.value = true
+  } else if (kind.value === 'education-levels') {
+    editingEducationLevelId.value = null
+    educationLevelForm.code = ''
+    educationLevelForm.name = ''
+    educationLevelForm.sortOrder = ''
+    educationLevelOpen.value = true
   } else {
     editingEmploymentTypeId.value = null
     employmentTypeForm.code = ''
@@ -140,9 +189,22 @@ function startEdit(id: number) {
     if (!item) return
     editingPositionId.value = item.id
     positionForm.code = item.code
+    positionForm.positionCode = item.positionCode ?? ''
     positionForm.name = item.name
     positionForm.workUnitId = String(item.workUnitId)
     positionOpen.value = true
+  } else if (kind.value === 'education-levels') {
+    const item = educationLevels.value.find((entry) => entry.id === id)
+    if (!item) return
+    editingEducationLevelId.value = item.id
+    educationLevelForm.code = item.code
+    educationLevelForm.name = item.name
+    educationLevelForm.sortOrder = String(item.sortOrder)
+    educationLevelOpen.value = true
+  } else if (kind.value === 'formation-code') {
+    formationForm.hospitalCode = formationSetting.value?.hospitalCode ?? 'RSUD'
+    formationForm.nextSequence = String(formationSetting.value?.nextSequence ?? 1)
+    formationOpen.value = true
   } else {
     const item = employmentTypes.value.find((entry) => entry.id === id)
     if (!item) return
@@ -182,10 +244,15 @@ async function submitPosition() {
     toast.error('Pilih unit kerja terlebih dahulu.')
     return
   }
+  if (!/^\d{3}$/.test(positionForm.positionCode.trim())) {
+    toast.error('Kode jabatan harus tepat 3 digit angka.')
+    return
+  }
   savingPosition.value = true
   try {
     const body = JSON.stringify({
       code: positionForm.code,
+      positionCode: positionForm.positionCode.trim(),
       name: positionForm.name,
       workUnitId: Number(positionForm.workUnitId),
     })
@@ -242,6 +309,60 @@ async function submitEmploymentType() {
   }
 }
 
+async function submitEducationLevel() {
+  savingEducationLevel.value = true
+  try {
+    const body = JSON.stringify({
+      code: educationLevelForm.code,
+      name: educationLevelForm.name,
+      ...(educationLevelForm.sortOrder === ''
+        ? {}
+        : { sortOrder: Number(educationLevelForm.sortOrder) }),
+    })
+    if (editingEducationLevelId.value !== null) {
+      await apiFetch<EducationLevel>(
+        `/admin/master-data/education-levels/${editingEducationLevelId.value}`,
+        { method: 'PATCH', body },
+      )
+      toast.success('Jenjang pendidikan disimpan.')
+    } else {
+      await apiFetch<EducationLevel>('/admin/master-data/education-levels', {
+        method: 'POST',
+        body,
+      })
+      toast.success('Jenjang pendidikan ditambahkan.')
+    }
+    educationLevelOpen.value = false
+    await loadAll()
+  } catch (caught) {
+    toast.error(
+      caught instanceof ApiError ? caught.message : 'Jenjang pendidikan gagal disimpan.',
+    )
+  } finally {
+    savingEducationLevel.value = false
+  }
+}
+
+async function submitFormationSetting() {
+  savingFormation.value = true
+  try {
+    await apiFetch<FormationCodeSetting>('/admin/master-data/formation-code-setting', {
+      method: 'PUT',
+      body: JSON.stringify({
+        hospitalCode: formationForm.hospitalCode,
+        nextSequence: Number(formationForm.nextSequence),
+      }),
+    })
+    toast.success('Kode RSUD dan nomor urut disimpan.')
+    formationOpen.value = false
+    await loadAll()
+  } catch (caught) {
+    toast.error(caught instanceof ApiError ? caught.message : 'Pengaturan kode formasi gagal disimpan.')
+  } finally {
+    savingFormation.value = false
+  }
+}
+
 async function confirmDelete() {
   if (!deleteTarget.value) return
   const target = deleteTarget.value
@@ -292,7 +413,7 @@ onMounted(loadAll)
           </SelectContent>
         </Select>
       </div>
-      <Button class="min-h-11" @click="openCreate">
+      <Button v-if="canCreateKind" class="min-h-11" @click="openCreate">
         <Plus class="size-4" />
         {{ addLabel }}
       </Button>
@@ -314,6 +435,8 @@ onMounted(loadAll)
         <CardTitle class="flex items-center gap-2">
           <Building2 v-if="kind === 'work-units'" class="size-5" />
           <Briefcase v-else-if="kind === 'positions'" class="size-5" />
+          <GraduationCap v-else-if="kind === 'education-levels'" class="size-5" />
+          <Hash v-else-if="kind === 'formation-code'" class="size-5" />
           <Users v-else class="size-5" />
           {{ activeKind.label }}
         </CardTitle>
@@ -328,6 +451,8 @@ onMounted(loadAll)
           <template #icon>
             <Building2 v-if="kind === 'work-units'" class="size-5" />
             <Briefcase v-else-if="kind === 'positions'" class="size-5" />
+            <GraduationCap v-else-if="kind === 'education-levels'" class="size-5" />
+            <Hash v-else-if="kind === 'formation-code'" class="size-5" />
             <Users v-else class="size-5" />
           </template>
         </EmptyState>
@@ -359,6 +484,7 @@ onMounted(loadAll)
                     <Pencil class="size-4" />
                   </Button>
                   <Button
+                    v-if="kind !== 'formation-code'"
                     variant="ghost"
                     size="icon"
                     class="size-11 text-destructive hover:text-destructive"
@@ -424,10 +550,22 @@ onMounted(loadAll)
             </SelectContent>
           </Select>
         </div>
-        <div class="grid gap-3 sm:grid-cols-2">
+        <div class="grid gap-3 sm:grid-cols-3">
           <div class="space-y-1.5">
             <Label for="position-code">Kode</Label>
             <Input id="position-code" v-model="positionForm.code" required placeholder="ANADAT-01" />
+          </div>
+          <div class="space-y-1.5">
+            <Label for="position-code-3">Kode jabatan (3 digit)</Label>
+            <Input
+              id="position-code-3"
+              v-model="positionForm.positionCode"
+              required
+              inputmode="numeric"
+              maxlength="3"
+              placeholder="101"
+            />
+            <p class="text-xs text-muted-foreground">Tepat 3 digit angka, unik.</p>
           </div>
           <div class="space-y-1.5">
             <Label for="position-name">Nama jabatan</Label>
@@ -474,6 +612,68 @@ onMounted(loadAll)
           <Button type="submit" class="min-h-11" :disabled="savingEmploymentType">
             <Plus class="size-4" />
             {{ savingEmploymentType ? 'Menyimpan…' : editingEmploymentTypeId ? 'Simpan perubahan' : 'Tambah jenis kepegawaian' }}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+
+    <Dialog
+      v-model:open="educationLevelOpen"
+      :title="editingEducationLevelId ? 'Ubah jenjang pendidikan' : 'Tambah jenjang pendidikan'"
+      description="Kode pendidikan dipakai pada kode formasi lowongan."
+      class="w-[min(28rem,calc(100vw-1rem))]"
+    >
+      <form class="space-y-3.5" @submit.prevent="submitEducationLevel">
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div class="space-y-1.5">
+            <Label for="education-code">Kode</Label>
+            <Input id="education-code" v-model="educationLevelForm.code" required placeholder="S1" />
+          </div>
+          <div class="space-y-1.5">
+            <Label for="education-name">Nama</Label>
+            <Input id="education-name" v-model="educationLevelForm.name" required placeholder="Sarjana" />
+          </div>
+        </div>
+        <div class="space-y-1.5">
+          <Label for="education-sort">Urutan tampil (opsional)</Label>
+          <Input id="education-sort" v-model="educationLevelForm.sortOrder" type="number" min="0" placeholder="10" />
+        </div>
+        <div class="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
+          <Button type="button" variant="outline" class="min-h-11" @click="educationLevelOpen = false">
+            Batal
+          </Button>
+          <Button type="submit" class="min-h-11" :disabled="savingEducationLevel">
+            <Plus class="size-4" />
+            {{ savingEducationLevel ? 'Menyimpan…' : editingEducationLevelId ? 'Simpan perubahan' : 'Tambah jenjang pendidikan' }}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+
+    <Dialog
+      v-model:open="formationOpen"
+      title="Ubah kode RSUD & nomor urut"
+      description="Awalan & nomor urut berikutnya untuk kode formasi lowongan baru."
+      class="w-[min(28rem,calc(100vw-1rem))]"
+    >
+      <form class="space-y-3.5" @submit.prevent="submitFormationSetting">
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div class="space-y-1.5">
+            <Label for="formation-hospital">Kode RSUD</Label>
+            <Input id="formation-hospital" v-model="formationForm.hospitalCode" required placeholder="RSUD" />
+            <p class="text-xs text-muted-foreground">Hanya huruf/angka, tanpa spasi.</p>
+          </div>
+          <div class="space-y-1.5">
+            <Label for="formation-sequence">Nomor urut berikutnya</Label>
+            <Input id="formation-sequence" v-model="formationForm.nextSequence" type="number" min="1" required />
+          </div>
+        </div>
+        <div class="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
+          <Button type="button" variant="outline" class="min-h-11" @click="formationOpen = false">
+            Batal
+          </Button>
+          <Button type="submit" class="min-h-11" :disabled="savingFormation">
+            {{ savingFormation ? 'Menyimpan…' : 'Simpan pengaturan' }}
           </Button>
         </div>
       </form>

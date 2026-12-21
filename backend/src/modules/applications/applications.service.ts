@@ -149,11 +149,13 @@ function toDetail(app: ApplicationWithRelations) {
     id: app.id,
     code: app.code,
     status: app.status,
+    participantNo: app.participantNo,
     vacancy: {
       id: app.vacancy.id,
       title: app.vacancy.title,
       slug: app.vacancy.slug,
       code: app.vacancy.code,
+      formationCode: app.vacancy.formationCode,
       position: app.vacancy.position.name,
       workUnit: app.vacancy.workUnit.name,
       quota: app.vacancy.quota,
@@ -436,9 +438,17 @@ export async function submitApplication(userId: number, code: string) {
 
   const now = new Date();
   await prisma.$transaction(async (tx) => {
+    let participantNo = app.participantNo;
+    if (!participantNo) {
+      const base = app.vacancy.formationCode ?? app.vacancy.code;
+      const count = await tx.application.count({
+        where: { vacancyId: app.vacancyId, participantNo: { not: null } },
+      });
+      participantNo = `${base}-${String(count + 1).padStart(4, '0')}`;
+    }
     await tx.application.update({
       where: { id: app.id },
-      data: { status: 'SUBMITTED', submittedAt: now },
+      data: { status: 'SUBMITTED', submittedAt: now, participantNo },
     });
     await tx.formSubmission.update({
       where: { applicationId: app.id },
