@@ -363,11 +363,12 @@ model Position {
 }
 
 model EducationLevel {
-  id        Int     @id @default(autoincrement())
-  code      String  @unique @db.VarChar(20)
-  name      String  @db.VarChar(80)
-  sortOrder Int     @default(0)
-  isActive  Boolean @default(true)
+  id              Int     @id @default(autoincrement())
+  code            String  @unique @db.VarChar(20)
+  participantCode String? @db.VarChar(3)
+  name            String  @db.VarChar(80)
+  sortOrder       Int     @default(0)
+  isActive        Boolean @default(true)
 
   profiles ApplicantProfile[]
   vacancies Vacancy[]

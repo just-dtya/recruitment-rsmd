@@ -33,6 +33,12 @@ export const createEducationLevelSchema = z.object({
     .min(1, 'Kode wajib diisi.')
     .max(20)
     .transform((value) => value.toUpperCase()),
+  participantCode: z
+    .string()
+    .trim()
+    .regex(/^\d{1,3}$/, 'Kode angka nomor peserta harus 1–3 digit angka.')
+    .nullable()
+    .optional(),
   name: z.string().trim().min(1, 'Nama wajib diisi.').max(80),
   sortOrder: z.number().int().min(0).optional(),
 });

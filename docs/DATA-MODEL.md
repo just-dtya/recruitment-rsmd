@@ -118,7 +118,7 @@ Session login disimpan di Redis dengan cookie `pp_session`, bukan di DB. Cookie 
 
 ### `education_levels`
 
-`id`, `code` unique, `name`, `order`, `is_active`.
+`id`, `code` unique, `participant_code` (varchar 3, nullable, 1–3 digit angka untuk nomor peserta; boleh sama untuk beberapa jenjang, mis. 1 = SMA & D1, 2 = D2 & D3), `name`, `order`, `is_active`.
 
 Contoh: SMA/SMK, D3, D4, S1, S2, S3.
 

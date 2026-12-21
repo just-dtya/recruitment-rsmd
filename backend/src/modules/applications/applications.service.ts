@@ -402,13 +402,16 @@ export async function getDocumentFile(userId: number, code: string, documentId: 
 
 export function buildParticipantNo(
   formationCode: string,
+  participantCode?: string | number | null,
   educationCode?: string | null,
   educationSortOrder?: number | null,
 ): string {
-  const digitsOnly = (value: string | null | undefined) => (value ?? '').replace(/\D/g, '');
+  const digitsOnly = (value: string | number | null | undefined) =>
+    String(value ?? '').replace(/\D/g, '');
   const [hospital = '', position = '', education = '', ...sequenceParts] =
     formationCode.split('-');
   const educationDigits =
+    digitsOnly(participantCode) ||
     digitsOnly(educationCode) ||
     digitsOnly(education) ||
     (educationSortOrder != null ? String(educationSortOrder) : '');
@@ -468,6 +471,7 @@ export async function submitApplication(userId: number, code: string) {
     const participantNo = app.vacancy.formationCode
       ? buildParticipantNo(
           app.vacancy.formationCode,
+          app.vacancy.educationLevel?.participantCode,
           app.vacancy.educationLevel?.code,
           app.vacancy.educationLevel?.sortOrder,
         )

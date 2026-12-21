@@ -50,6 +50,25 @@ describe('createEducationLevelSchema', () => {
     const result = createEducationLevelSchema.parse({ code: ' s1 ', name: 'Sarjana' });
     expect(result.code).toBe('S1');
   });
+
+  it('menerima kode angka nomor peserta 1-3 digit atau null', () => {
+    expect(
+      createEducationLevelSchema.parse({ code: 'S1', name: 'Sarjana', participantCode: '3' })
+        .participantCode,
+    ).toBe('3');
+    expect(
+      createEducationLevelSchema.parse({ code: 'S1', name: 'Sarjana', participantCode: null })
+        .participantCode,
+    ).toBeNull();
+    expect(
+      createEducationLevelSchema.safeParse({ code: 'S1', name: 'Sarjana', participantCode: '1234' })
+        .success,
+    ).toBe(false);
+    expect(
+      createEducationLevelSchema.safeParse({ code: 'S1', name: 'Sarjana', participantCode: 'A' })
+        .success,
+    ).toBe(false);
+  });
 });
 
 describe('formationCodeSettingSchema', () => {

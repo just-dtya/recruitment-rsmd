@@ -113,7 +113,7 @@ async function main() {
     await prisma.educationLevel.upsert({
       where: { code },
       update: { name, sortOrder },
-      create: { code, name, sortOrder },
+      create: { code, name, sortOrder, participantCode: String(sortOrder) },
     });
   }
 

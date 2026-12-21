@@ -25,6 +25,7 @@ export interface FormationCodeSetting {
 export interface EducationLevel {
   id: number
   code: string
+  participantCode?: string | null
   name: string
   sortOrder: number
   isActive: boolean

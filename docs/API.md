@@ -199,7 +199,7 @@ Semua endpoint admin di bawah memerlukan sesi + role `admin` atau `hrd`, dan req
 | GET | `/admin/master-data/employment-types` | Daftar jenis kepegawaian aktif; urut `sortOrder`, lalu nama |
 | POST | `/admin/master-data/employment-types` | Buat jenis kepegawaian `{code,name,sortOrder?}`; kode duplikat `409 CODE_TAKEN` |
 | PATCH | `/admin/master-data/{work-units\|positions\|employment-types}/{id}` | Ubah master (parsial); kode duplikat `409 CODE_TAKEN`, jabatan dengan unit tidak aktif `400 WORK_UNIT_INVALID` |
-| GET/POST/PATCH/DELETE | `/admin/master-data/education-levels` | Jenjang pendidikan (kode dipakai pada kualifikasi lowongan & kode formasi) |
+| GET/POST/PATCH/DELETE | `/admin/master-data/education-levels` | Jenjang pendidikan (kode dipakai kualifikasi lowongan & kode formasi; `participantCode` 1–3 digit dipakai nomor peserta) |
 | GET/PUT | `/admin/master-data/formation-code-setting` | Kode RSUD + nomor urut berikutnya untuk kode formasi |
 | DELETE | `/admin/master-data/{work-units\|positions\|employment-types}/{id}` | Hapus permanen (`204`); bila masih dipakai lowongan/jabatan ditolak `409 …_IN_USE` |
 | GET | `/admin/vacancies?status=` | Daftar semua lowongan; filter opsional `DRAFT/PUBLISHED/CLOSED/ARCHIVED` |
@@ -405,7 +405,7 @@ Respons `201`: metadata dokumen + status `pending`.
 
 Respons `200` jika sukses, `422` dengan daftar field/dokumen kurang jika belum lengkap, `409` jika sudah submit.
 
-Saat submit, server menetapkan `participantNo` = **angka saja** hasil penggabungan komponen kode formasi (digit kode RSUD + kode jabatan 3 digit + digit kode pendidikan + nomor urut 3 digit), mis. kode formasi `1-113-D3-001` → `11133001`. Digit pendidikan diambil dari angka pada `code` jenjang; bila kode tidak memuat angka (mis. `SMA`), dipakai `sortOrder` jenjang sebagai cadangan. Detail lamaran pelamar & admin menyertakan `vacancy.educationLevel`. Nomor peserta sama untuk pelamar dalam satu formasi (pembeda antar pelamar adalah `code` lamaran) dan tampil di detail lamaran (pelamar & admin). Kartu Tanda Peserta hanya dapat dicetak setelah lamaran lolos verifikasi berkas (status `HR_REVIEW` atau tahap setelahnya); sebelum itu tombol cetak disembunyikan dan dialog menampilkan alasannya.
+Saat submit, server menetapkan `participantNo` = **angka saja** hasil penggabungan komponen kode formasi (digit kode RSUD + kode jabatan 3 digit + `educationLevel.participantCode` + nomor urut 3 digit), mis. kode formasi `1-113-D3-001` dengan kode angka pendidikan `2` → `11132001`. `participantCode` jenjang pendidikan diisi di Master Data dan boleh sama untuk beberapa jenjang (mis. `1` untuk SMA & D1, `2` untuk D2 & D3). Bila kosong, dipakai digit angka pada `code` jenjang lalu `sortOrder` sebagai cadangan. Detail lamaran pelamar & admin menyertakan `vacancy.educationLevel`. Nomor peserta sama untuk pelamar dalam satu formasi (pembeda antar pelamar adalah `code` lamaran) dan tampil di detail lamaran (pelamar & admin). Kartu Tanda Peserta hanya dapat dicetak setelah lamaran lolos verifikasi berkas (status `HR_REVIEW` atau tahap setelahnya); sebelum itu tombol cetak disembunyikan dan dialog menampilkan alasannya.
 
 ### `POST /applications/{code}/objections`
 

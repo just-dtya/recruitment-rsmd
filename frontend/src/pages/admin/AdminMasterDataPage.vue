@@ -59,7 +59,7 @@ const editingEducationLevelId = ref<number | null>(null)
 const unitForm = reactive({ code: '', name: '' })
 const positionForm = reactive({ code: '', positionCode: '', name: '', workUnitId: '' })
 const employmentTypeForm = reactive({ code: '', name: '', sortOrder: '' })
-const educationLevelForm = reactive({ code: '', name: '', sortOrder: '' })
+const educationLevelForm = reactive({ code: '', participantCode: '', name: '', sortOrder: '' })
 const formationForm = reactive({ hospitalCode: '', nextSequence: '' })
 
 const activeKind = computed(
@@ -87,7 +87,7 @@ const displayRows = computed(() => {
     return educationLevels.value.map((item) => ({
       id: item.id,
       name: item.name,
-      code: item.code,
+      code: `${item.code}${item.participantCode ? ` • Kode angka ${item.participantCode}` : ''}`,
       note: `Urutan ${item.sortOrder}`,
     }))
   }
@@ -164,6 +164,7 @@ function openCreate() {
   } else if (kind.value === 'education-levels') {
     editingEducationLevelId.value = null
     educationLevelForm.code = ''
+    educationLevelForm.participantCode = ''
     educationLevelForm.name = ''
     educationLevelForm.sortOrder = ''
     educationLevelOpen.value = true
@@ -198,6 +199,7 @@ function startEdit(id: number) {
     if (!item) return
     editingEducationLevelId.value = item.id
     educationLevelForm.code = item.code
+    educationLevelForm.participantCode = item.participantCode ?? ''
     educationLevelForm.name = item.name
     educationLevelForm.sortOrder = String(item.sortOrder)
     educationLevelOpen.value = true
@@ -314,6 +316,7 @@ async function submitEducationLevel() {
   try {
     const body = JSON.stringify({
       code: educationLevelForm.code,
+      participantCode: educationLevelForm.participantCode.trim() || null,
       name: educationLevelForm.name,
       ...(educationLevelForm.sortOrder === ''
         ? {}
@@ -620,22 +623,34 @@ onMounted(loadAll)
     <Dialog
       v-model:open="educationLevelOpen"
       :title="editingEducationLevelId ? 'Ubah jenjang pendidikan' : 'Tambah jenjang pendidikan'"
-      description="Kode pendidikan dipakai pada kode formasi lowongan."
-      class="w-[min(28rem,calc(100vw-1rem))]"
+      description="Kode jenjang dipakai pada kode formasi; kode angka dipakai pada nomor peserta."
+      class="w-[min(30rem,calc(100vw-1rem))]"
     >
       <form class="space-y-3.5" @submit.prevent="submitEducationLevel">
         <div class="grid gap-3 sm:grid-cols-2">
           <div class="space-y-1.5">
-            <Label for="education-code">Kode</Label>
+            <Label for="education-code">Kode jenjang</Label>
             <Input id="education-code" v-model="educationLevelForm.code" required placeholder="S1" />
-            <p class="text-xs text-muted-foreground">
-              Digit angka pada kode dipakai nomor peserta (mis. <code>3</code>).
-            </p>
+            <p class="text-xs text-muted-foreground">Tampil di kode formasi, mis. S1.</p>
           </div>
           <div class="space-y-1.5">
             <Label for="education-name">Nama</Label>
             <Input id="education-name" v-model="educationLevelForm.name" required placeholder="Sarjana" />
           </div>
+        </div>
+        <div class="space-y-1.5">
+          <Label for="education-participant">Kode angka nomor peserta</Label>
+          <Input
+            id="education-participant"
+            v-model="educationLevelForm.participantCode"
+            inputmode="numeric"
+            maxlength="3"
+            placeholder="1"
+          />
+          <p class="text-xs text-muted-foreground">
+            Boleh sama untuk beberapa jenjang, mis. 1 untuk SMA &amp; D1, 2 untuk D2 &amp; D3.
+            Kosongkan untuk memakai digit dari kode jenjang.
+          </p>
         </div>
         <div class="space-y-1.5">
           <Label for="education-sort">Urutan tampil (opsional)</Label>
