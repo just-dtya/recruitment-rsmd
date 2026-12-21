@@ -287,7 +287,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["auth", "login"]
             },
-            "description": "Masuk dengan akun yang baru didaftarkan. Jika 2FA aktif, respons berisi twoFactorRequired."
+            "description": "Masuk dengan akun yang baru didaftarkan. Jika 2FA aktif, respons berisi twoFactorRequired. Setelah 5 percobaan gagal untuk email + IP yang sama dalam 5 menit, respons 429 dengan error.code LOGIN_RATE_LIMITED, header Retry-After, dan error.details.retryAfterSeconds."
           },
           "event": [
             {

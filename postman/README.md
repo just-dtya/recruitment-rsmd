@@ -5,7 +5,7 @@ Koleksi ini adalah kontrak perilaku API v1 untuk alur health dan autentikasi.
 ## Isi
 
 - `Health` — status layanan dan kesiapan database/Redis.
-- `Auth` — CSRF, registrasi, profil, logout, login ulang, dan skenario negatif CSRF.
+- `Auth` — CSRF, registrasi, profil, logout, login ulang, dan skenario negatif CSRF. Login gagal 5x untuk email + IP yang sama dalam 5 menit dibalas `429 LOGIN_RATE_LIMITED` dengan `Retry-After`.
 
 ## Menjalankan
 

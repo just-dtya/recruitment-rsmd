@@ -82,10 +82,11 @@ GET /admin/applications
 | Kelompok | Limit saat ini |
 |---|---|
 | Login, register, 2FA | 20 / 15 menit per IP |
+| Login gagal (email + IP) | 5 kegagalan / 5 menit; percobaan berikutnya `429 LOGIN_RATE_LIMITED` |
 | Upload | 60 / 15 menit per IP |
 | API umum | 300 / 15 menit per IP |
 
-Limiter memakai memory store dan dilewati saat test. Untuk deployment multi-instance, pindahkan ke store Redis. Limit yang lebih ketat per email/aksi dapat ditambahkan setelah endpoint pelamar ada.
+Limiter memakai memory store dan dilewati saat test. Untuk deployment multi-instance, pindahkan ke store Redis. Limiter login gagal menormalkan email (trim + lowercase), tidak menghitung login yang berhasil, dan mengirim header `Retry-After` serta `details.retryAfterSeconds` pada respons `429`.
 
 ## Autentikasi
 
@@ -144,6 +145,8 @@ Registrasi langsung membuat sesi dan mencatat consent `PRIVACY` versi `2026-01`.
 Tanpa 2FA, respons `200` berisi `user` + `csrfToken` dan men-set cookie sesi.
 
 Jika 2FA aktif, respons `200` berisi `{ "data": { "twoFactorRequired": true, "csrfToken": "..." } }`. Sesi belum terautentikasi penuh; klien harus memanggil `POST /auth/2fa/verify`.
+
+Setelah 5 percobaan gagal untuk kombinasi email + IP yang sama dalam 5 menit, permintaan berikutnya dibalas `429` dengan `error.code = LOGIN_RATE_LIMITED` dan pesan berisi sisa waktu tunggu. Header `Retry-After` dan `error.details.retryAfterSeconds` berisi jumlah detik sampai boleh mencoba lagi. Login yang berhasil tidak dihitung sebagai kegagalan.
 
 ### `POST /auth/2fa/verify`
 

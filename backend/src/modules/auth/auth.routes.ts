@@ -4,7 +4,7 @@ import { createCsrfToken, issueCsrfToken, requireCsrf } from '../../lib/csrf.js'
 import { AppError } from '../../lib/errors.js';
 import { clientIp, sendData } from '../../lib/http.js';
 import { requireAuth } from '../../middleware/auth.js';
-import { authLimiter } from '../../middleware/rateLimit.js';
+import { authLimiter, loginLimiter } from '../../middleware/rateLimit.js';
 import {
   loginSchema,
   registerSchema,
@@ -59,7 +59,7 @@ authRouter.post('/register', authLimiter, requireCsrf, async (req, res) => {
   sendData(res, { user: toAuthUser(user), csrfToken }, 201);
 });
 
-authRouter.post('/login', authLimiter, requireCsrf, async (req, res) => {
+authRouter.post('/login', authLimiter, requireCsrf, loginLimiter, async (req, res) => {
   const input = loginSchema.parse(req.body);
   const user = await authenticateUser(input.email, input.password);
 
