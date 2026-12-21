@@ -109,34 +109,42 @@ async function main() {
     }
   }
 
-  for (const [code, name, sortOrder] of educationLevels) {
-    await prisma.educationLevel.upsert({
-      where: { code },
-      update: { name, sortOrder },
-      create: { code, name, sortOrder, participantCode: String(sortOrder) },
-    });
+  // Master data awal hanya diisi saat tabel masih kosong, agar deploy berikutnya
+  // tidak menghidupkan lagi data yang sudah dihapus/diubah pengguna.
+  if ((await prisma.educationLevel.count()) === 0) {
+    for (const [code, name, sortOrder] of educationLevels) {
+      await prisma.educationLevel.upsert({
+        where: { code },
+        update: {},
+        create: { code, name, sortOrder, participantCode: String(sortOrder) },
+      });
+    }
   }
 
-  for (const [code, name, sortOrder] of employmentTypes) {
-    await prisma.employmentType.upsert({
-      where: { code },
-      update: { name, sortOrder },
-      create: { code, name, sortOrder },
-    });
+  if ((await prisma.employmentType.count()) === 0) {
+    for (const [code, name, sortOrder] of employmentTypes) {
+      await prisma.employmentType.upsert({
+        where: { code },
+        update: {},
+        create: { code, name, sortOrder },
+      });
+    }
   }
 
-  for (const [code, name, requiresOcr] of documentTypes) {
-    await prisma.documentType.upsert({
-      where: { code },
-      update: { name, requiresOcr },
-      create: {
-        code,
-        name,
-        requiresOcr,
-        allowedMime: ['application/pdf', 'image/jpeg', 'image/png'],
-        maxSizeMb: 5,
-      },
-    });
+  if ((await prisma.documentType.count()) === 0) {
+    for (const [code, name, requiresOcr] of documentTypes) {
+      await prisma.documentType.upsert({
+        where: { code },
+        update: {},
+        create: {
+          code,
+          name,
+          requiresOcr,
+          allowedMime: ['application/pdf', 'image/jpeg', 'image/png'],
+          maxSizeMb: 5,
+        },
+      });
+    }
   }
 
   const settings = [
