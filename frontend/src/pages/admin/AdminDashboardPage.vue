@@ -1,5 +1,16 @@
 <script setup lang="ts">
-import { Briefcase, Eye, EyeOff, FileEdit, Inbox, KeyRound, Megaphone } from 'lucide-vue-next'
+import {
+  Briefcase,
+  CalendarClock,
+  Eye,
+  EyeOff,
+  FileEdit,
+  FileText,
+  Flag,
+  Inbox,
+  KeyRound,
+  Megaphone,
+} from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref, type Component } from 'vue'
 import { RouterLink } from 'vue-router'
 import { toast } from 'vue-sonner'
@@ -11,24 +22,32 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Progress } from '@/components/ui/progress'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ApiError, apiFetch } from '@/lib/api'
 import { formatDateID } from '@/lib/format'
 import { useAuthStore } from '@/stores/auth'
 import {
+  applicationStatusLabel,
   vacancyStatusLabel,
+  type AdminApplicationSummary,
+  type FunnelRow,
   type PaginatedApplications,
+  type ReportSummary,
   type StaffUser,
   type Vacancy,
 } from '@/types/recruitment'
 
 const auth = useAuthStore()
 const isAdmin = computed(() => auth.hasRole('admin'))
+const canViewReports = computed(() => auth.hasRole('admin', 'hrd', 'pimpinan'))
 
 const vacancies = ref<Vacancy[]>([])
 const applicationTotal = ref(0)
+const summary = ref<ReportSummary | null>(null)
+const funnel = ref<FunnelRow[]>([])
+const recentApplications = ref<AdminApplicationSummary[]>([])
 const loading = ref(true)
 const error = ref<string | null>(null)
 const staffUsers = ref<StaffUser[]>([])
@@ -45,37 +64,125 @@ interface Stat {
 }
 
 const stats = computed<Stat[]>(() => {
-  const total = vacancies.value.length
+  if (summary.value) {
+    const data = summary.value
+    const draftCount = Math.max(0, data.applicationsTotal - data.applicationsSubmitted)
+    return [
+      {
+        label: 'Lamaran masuk',
+        value: String(data.applicationsSubmitted),
+        note: `dari ${data.applicationsTotal} total lamaran`,
+        icon: Inbox,
+      },
+      {
+        label: 'Lamaran draft',
+        value: String(draftCount),
+        note: 'Belum dikirim pelamar',
+        icon: FileEdit,
+      },
+      {
+        label: 'Lowongan dibuka',
+        value: String(data.vacanciesPublished),
+        note: `dari ${data.vacanciesTotal} lowongan`,
+        icon: Megaphone,
+      },
+      {
+        label: 'Berkas menunggu',
+        value: String(data.documentsPending),
+        note: `${data.documentsVerified} sudah diverifikasi`,
+        icon: FileText,
+      },
+      {
+        label: 'Wawancara terjadwal',
+        value: String(data.interviewsScheduled),
+        note: `${data.interviewsCompleted} selesai`,
+        icon: CalendarClock,
+      },
+      {
+        label: 'Sanggah menunggu',
+        value: String(data.objectionsPending),
+        note: 'Perlu ditindaklanjuti',
+        icon: Flag,
+      },
+    ]
+  }
+
+  const totalVacancies = vacancies.value.length
   const published = vacancies.value.filter((item) => item.status === 'PUBLISHED').length
   const draft = vacancies.value.filter((item) => item.status === 'DRAFT').length
   return [
-    { label: 'Total lowongan', value: String(total), note: 'Semua status', icon: Briefcase },
-    { label: 'Sedang dibuka', value: String(published), note: 'Terpublikasi', icon: Megaphone },
-    { label: 'Total lamaran', value: String(applicationTotal.value), note: 'Semua status', icon: Inbox },
-    { label: 'Draft', value: String(draft), note: 'Belum diterbitkan', icon: FileEdit },
+    {
+      label: canViewReports.value ? 'Total lamaran' : 'Lamaran ditugaskan',
+      value: String(applicationTotal.value),
+      note: canViewReports.value ? 'Semua status' : 'Sesuai penugasan Anda',
+      icon: Inbox,
+    },
+    {
+      label: 'Lowongan dibuka',
+      value: String(published),
+      note: `dari ${totalVacancies} lowongan`,
+      icon: Megaphone,
+    },
+    {
+      label: 'Total lowongan',
+      value: String(totalVacancies),
+      note: 'Tanpa arsip',
+      icon: Briefcase,
+    },
+    {
+      label: 'Lowongan draft',
+      value: String(draft),
+      note: 'Belum diterbitkan',
+      icon: FileEdit,
+    },
   ]
 })
 
+const statsGridClass = computed(() =>
+  summary.value ? 'sm:grid-cols-2 xl:grid-cols-3' : 'sm:grid-cols-2 xl:grid-cols-4',
+)
 const latestVacancies = computed(() => vacancies.value.slice(0, 5))
 
 async function load() {
   loading.value = true
   error.value = null
   try {
-    const [vacancyData, applicationData, staffData] = await Promise.all([
-      apiFetch<Vacancy[]>('/admin/vacancies'),
-      apiFetch<PaginatedApplications>('/admin/applications?perPage=1').catch(() => null),
-      auth.hasRole('admin')
-        ? apiFetch<StaffUser[]>('/admin/users?scope=staff').catch(() => [])
-        : Promise.resolve<StaffUser[]>([]),
-    ])
+    const applicationsQuery = new URLSearchParams({
+      page: '1',
+      perPage: '5',
+      sortBy: 'createdAt',
+      sortDir: 'desc',
+    })
+    const [vacancyData, applicationData, staffData, summaryData, funnelData] =
+      await Promise.all([
+        apiFetch<Vacancy[]>('/admin/vacancies'),
+        apiFetch<PaginatedApplications>(
+          `/admin/applications?${applicationsQuery.toString()}`,
+        ),
+        auth.hasRole('admin')
+          ? apiFetch<StaffUser[]>('/admin/users?scope=staff').catch(() => [])
+          : Promise.resolve<StaffUser[]>([]),
+        canViewReports.value
+          ? apiFetch<ReportSummary>('/admin/reports/summary').catch(() => null)
+          : Promise.resolve(null),
+        canViewReports.value
+          ? apiFetch<FunnelRow[]>('/admin/reports/funnel').catch(() => [])
+          : Promise.resolve<FunnelRow[]>([]),
+      ])
     vacancies.value = vacancyData.filter((item) => item.status !== 'ARCHIVED')
-    applicationTotal.value = applicationData?.total ?? 0
+    applicationTotal.value = applicationData.total
+    recentApplications.value = applicationData.items
+    summary.value = summaryData
+    funnel.value = funnelData
     staffUsers.value = staffData
   } catch (caught) {
     error.value =
       caught instanceof ApiError ? caught.message : 'Ringkasan tidak dapat dimuat.'
     vacancies.value = []
+    applicationTotal.value = 0
+    recentApplications.value = []
+    summary.value = null
+    funnel.value = []
   } finally {
     loading.value = false
   }
@@ -134,10 +241,16 @@ onMounted(load)
   <div class="space-y-6">
     <PageHeader
       title="Dasbor"
-      description="Ringkasan penerimaan pegawai dan lowongan terbaru."
+      description="Ringkasan penerimaan pegawai, lamaran terbaru, dan lowongan."
     >
       <template #actions>
-        <Button as-child variant="outline" class="min-h-11">
+        <Button as-child class="min-h-11 w-full sm:w-auto">
+          <RouterLink to="/admin/lamaran">
+            <Inbox class="size-4" />
+            Lihat lamaran
+          </RouterLink>
+        </Button>
+        <Button as-child variant="outline" class="min-h-11 w-full sm:w-auto">
           <RouterLink to="/admin/lowongan">
             <Briefcase class="size-4" />
             Kelola lowongan
@@ -158,13 +271,13 @@ onMounted(load)
 
     <div
       v-if="loading"
-      class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
       role="status"
       aria-busy="true"
       aria-label="Memuat ringkasan"
     >
       <span class="sr-only">Memuat ringkasan…</span>
-      <Card v-for="index in 4" :key="index" aria-hidden="true">
+      <Card v-for="index in 6" :key="index" aria-hidden="true">
         <CardHeader class="space-y-3">
           <Skeleton class="size-9 rounded-md" />
           <Skeleton class="h-4 w-24" />
@@ -174,18 +287,151 @@ onMounted(load)
       </Card>
     </div>
 
-    <div v-else class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div v-else class="grid gap-4" :class="statsGridClass">
       <Card v-for="stat in stats" :key="stat.label">
         <CardHeader class="gap-3">
-          <span class="flex size-9 items-center justify-center rounded-md bg-muted text-muted-foreground">
+          <span
+            class="flex size-9 items-center justify-center rounded-md bg-muted text-muted-foreground"
+          >
             <component :is="stat.icon" class="size-4" />
           </span>
           <div>
             <p class="text-xs text-muted-foreground">{{ stat.label }}</p>
-            <p class="mt-1 text-2xl font-semibold tracking-tight">{{ stat.value }}</p>
+            <p class="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
+              {{ stat.value }}
+            </p>
             <p class="mt-0.5 text-xs text-muted-foreground">{{ stat.note }}</p>
           </div>
         </CardHeader>
+      </Card>
+    </div>
+
+    <div
+      class="grid items-start gap-5"
+      :class="canViewReports ? 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]' : ''"
+    >
+      <Card class="min-w-0">
+        <CardHeader>
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0 space-y-1.5">
+              <CardTitle>Lamaran terbaru</CardTitle>
+              <CardDescription>Aktivitas lamaran yang paling baru.</CardDescription>
+            </div>
+            <Button as-child variant="outline" size="sm" class="min-h-11 w-full sm:w-auto">
+              <RouterLink to="/admin/lamaran">Semua lamaran</RouterLink>
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div
+            v-if="loading"
+            class="space-y-4"
+            role="status"
+            aria-busy="true"
+            aria-label="Memuat lamaran terbaru"
+          >
+            <span class="sr-only">Memuat lamaran terbaru…</span>
+            <div v-for="index in 4" :key="index" class="space-y-2 border-b border-border pb-3 last:border-0 last:pb-0">
+              <div class="flex items-start justify-between gap-2">
+                <Skeleton class="h-4 w-2/5" />
+                <Skeleton class="h-5 w-24 rounded-full" />
+              </div>
+              <Skeleton class="h-3.5 w-3/5" />
+              <Skeleton class="h-3 w-1/2" />
+            </div>
+          </div>
+
+          <EmptyState
+            v-else-if="recentApplications.length === 0"
+            class="rounded-md"
+            title="Belum ada lamaran"
+            description="Lamaran pelamar akan tampil di sini setelah akun pelamar membuat lamaran."
+          >
+            <template #icon>
+              <Inbox class="size-5" />
+            </template>
+            <template #action>
+              <Button as-child class="min-h-11">
+                <RouterLink to="/admin/lowongan">Kelola lowongan</RouterLink>
+              </Button>
+            </template>
+          </EmptyState>
+
+          <ul v-else class="divide-y divide-border">
+            <li
+              v-for="application in recentApplications"
+              :key="application.id"
+              class="py-3 first:pt-0 last:pb-0"
+            >
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div class="min-w-0 flex-1 basis-48">
+                  <p class="break-words text-sm font-medium">
+                    {{ application.applicant.name }}
+                  </p>
+                  <p class="mt-0.5 break-words text-xs text-muted-foreground">
+                    {{ application.vacancy.title }}
+                  </p>
+                  <p class="mt-1 text-xs text-muted-foreground">
+                    {{ application.code }} •
+                    <template v-if="application.submittedAt">
+                      Dikirim {{ formatDateID(application.submittedAt) }}
+                    </template>
+                    <template v-else>
+                      Dibuat {{ formatDateID(application.createdAt) }}
+                    </template>
+                  </p>
+                </div>
+                <Badge variant="outline" class="shrink-0 whitespace-nowrap">
+                  {{ applicationStatusLabel(application.status) }}
+                </Badge>
+              </div>
+            </li>
+          </ul>
+        </CardContent>
+      </Card>
+
+      <Card v-if="canViewReports" class="min-w-0">
+        <CardHeader>
+          <CardTitle>Status lamaran</CardTitle>
+          <CardDescription>Jumlah lamaran pada setiap tahap seleksi.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div
+            v-if="loading"
+            class="space-y-4"
+            role="status"
+            aria-busy="true"
+            aria-label="Memuat status lamaran"
+          >
+            <span class="sr-only">Memuat status lamaran…</span>
+            <div v-for="index in 6" :key="index" class="space-y-1.5">
+              <div class="flex items-center justify-between gap-3">
+                <Skeleton class="h-4 w-28" />
+                <Skeleton class="h-4 w-14" />
+              </div>
+              <Skeleton class="h-1.5 w-full rounded-full" />
+            </div>
+          </div>
+
+          <p v-else-if="funnel.length === 0" class="text-sm text-muted-foreground">
+            Rangkuman status belum tersedia.
+          </p>
+
+          <ul v-else class="space-y-3">
+            <li v-for="row in funnel" :key="row.status" class="space-y-1.5">
+              <div class="flex items-center justify-between gap-3 text-sm">
+                <span class="min-w-0 truncate">{{ applicationStatusLabel(row.status) }}</span>
+                <span class="shrink-0 font-semibold tabular-nums">
+                  {{ row.count }}
+                  <span class="text-xs font-normal text-muted-foreground">
+                    ({{ row.percentOfTotal }}%)
+                  </span>
+                </span>
+              </div>
+              <Progress :model-value="row.percentOfTotal" class="h-1.5" />
+            </li>
+          </ul>
+        </CardContent>
       </Card>
     </div>
 
@@ -197,17 +443,24 @@ onMounted(load)
       <CardContent>
         <div
           v-if="loading"
-          class="space-y-3"
+          class="space-y-4"
           role="status"
           aria-busy="true"
           aria-label="Memuat lowongan terbaru"
         >
           <span class="sr-only">Memuat lowongan terbaru…</span>
-          <Skeleton v-for="index in 3" :key="index" class="h-16 w-full" />
+          <div v-for="index in 3" :key="index" class="space-y-2 border-b border-border pb-3 last:border-0 last:pb-0">
+            <div class="flex items-start justify-between gap-2">
+              <Skeleton class="h-4 w-2/5" />
+              <Skeleton class="h-5 w-20 rounded-full" />
+            </div>
+            <Skeleton class="h-3 w-3/5" />
+          </div>
         </div>
 
         <EmptyState
           v-else-if="latestVacancies.length === 0"
+          class="rounded-md"
           title="Belum ada lowongan"
           description="Buat lowongan pertama, lalu terbitkan agar dapat dilihat pelamar."
         >
@@ -221,31 +474,29 @@ onMounted(load)
           </template>
         </EmptyState>
 
-        <Table v-else>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Lowongan</TableHead>
-              <TableHead>Periode</TableHead>
-              <TableHead class="text-right">Status</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            <TableRow v-for="vacancy in latestVacancies" :key="vacancy.id">
-              <TableCell>
-                <span class="block max-w-72 truncate font-medium">{{ vacancy.title }}</span>
-                <span class="block truncate text-xs text-muted-foreground">
-                  {{ vacancy.code }}
+        <ul v-else class="divide-y divide-border">
+          <li
+            v-for="vacancy in latestVacancies"
+            :key="vacancy.id"
+            class="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div class="min-w-0">
+              <p class="break-words text-sm font-medium">{{ vacancy.title }}</p>
+              <p class="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                <span>{{ vacancy.code }}</span>
+                <span aria-hidden="true">•</span>
+                <span>
+                  {{ formatDateID(vacancy.openedAt) }} – {{ formatDateID(vacancy.closedAt) }}
                 </span>
-              </TableCell>
-              <TableCell class="whitespace-nowrap text-muted-foreground">
-                {{ formatDateID(vacancy.openedAt) }} – {{ formatDateID(vacancy.closedAt) }}
-              </TableCell>
-              <TableCell class="text-right">
-                <Badge variant="outline">{{ vacancyStatusLabel(vacancy.status) }}</Badge>
-              </TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
+                <span aria-hidden="true">•</span>
+                <span>{{ vacancy.applicationsCount ?? 0 }} lamaran</span>
+              </p>
+            </div>
+            <Badge variant="outline" class="shrink-0 self-start whitespace-nowrap sm:self-auto">
+              {{ vacancyStatusLabel(vacancy.status) }}
+            </Badge>
+          </li>
+        </ul>
       </CardContent>
     </Card>
 
