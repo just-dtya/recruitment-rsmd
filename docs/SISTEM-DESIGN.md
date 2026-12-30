@@ -35,6 +35,8 @@ RBAC disimpan di tabel `roles`, `permissions`, `role_permissions`, dan `user_rol
 
 ## 3. Arsitektur sistem
 
+Gambar: [PNG](images/arsitektur-sistem.png) · [SVG](images/arsitektur-sistem.svg)
+
 ```mermaid
 flowchart TB
   subgraph Client["Klien"]
@@ -187,6 +189,8 @@ penerimaanpegawai/
 
 ### 6.1 Alur pelamar
 
+Gambar: [PNG](images/alur-pelamar.png) · [SVG](images/alur-pelamar.svg)
+
 ```mermaid
 flowchart LR
   A["Daftar akun<br/>/daftar"] --> B["Pilih lowongan<br/>/lowongan"]
@@ -204,6 +208,8 @@ flowchart LR
 
 ### 6.2 Alur HRD
 
+Gambar: [PNG](images/alur-hrd.png) · [SVG](images/alur-hrd.svg)
+
 ```mermaid
 flowchart LR
   A["Master data<br/>unit, jabatan, pendidikan,<br/>jenis kepegawaian, kode formasi"] --> B["Susun formulir<br/>draft → terbit immutable"]
@@ -219,6 +225,8 @@ flowchart LR
 ```
 
 ### 6.3 Status lamaran
+
+Gambar: [PNG](images/status-lamaran.png) · [SVG](images/status-lamaran.svg)
 
 ```mermaid
 stateDiagram-v2
@@ -278,6 +286,8 @@ contoh: RSUD-101-S1-001
 - Nomor peserta tidak unik antarpelamar dalam satu formasi; pembeda adalah kode lamaran.
 
 ### 6.6 Berkas dan OCR
+
+Gambar: [PNG](images/alur-berkas-ocr.png) · [SVG](images/alur-berkas-ocr.svg)
 
 ```mermaid
 sequenceDiagram

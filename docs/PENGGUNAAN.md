@@ -22,6 +22,40 @@ Panduan ini menjelaskan cara memakai aplikasi penerimaan pegawai sesuai peran: *
 
 Halaman publik yang bisa dibuka tanpa login: beranda (`/`), lowongan (`/lowongan`), detail lowongan (`/lowongan/:slug`), pengumuman (`/pengumuman`), dan lacak lamaran (`/lacak`).
 
+### Alur penggunaan aplikasi
+
+Gambar: [PNG](images/alur-penggunaan.png) · [SVG](images/alur-penggunaan.svg)
+
+```mermaid
+flowchart TB
+  subgraph Pelamar["Pelamar"]
+    P1["1. Daftar atau masuk"] --> P2["2. Pilih lowongan"]
+    P2 --> P3["3. Isi formulir & unggah berkas<br/>maks. 1 MB per berkas"]
+    P3 --> P4["4. Kirim lamaran"]
+    P4 --> P5["5. Pantau status / lacak"]
+    P5 --> P6["6. Cetak kartu peserta<br/>setelah lolos verifikasi berkas"]
+    P6 --> P7["7. Ajukan sanggah<br/>maks. 7 hari setelah keputusan"]
+  end
+
+  subgraph HRD["HRD / Admin"]
+    H1["1. Lengkapi master data"] --> H2["2. Susun & terbitkan formulir"]
+    H2 --> H3["3. Buat & terbitkan lowongan"]
+    H3 --> H4["4. Verifikasi berkas & transisi tahap"]
+    H4 --> H5["5. Jadwalkan wawancara & input skor"]
+    H5 --> H6["6. Terbitkan pengumuman"]
+    H6 --> H7["7. Putuskan sanggah"]
+    H7 --> H8["8. Pantau laporan & unduh CSV"]
+  end
+
+  subgraph Admin["Khusus Admin"]
+    A1["Kelola pengguna & pengaturan"] --> A2["Ganti password pengguna<br/>(sesi pengguna dicabut)"]
+  end
+
+  P4 -.->|"lamaran masuk"| H4
+  H6 -.->|"hasil seleksi"| P6
+  H7 -.->|"keputusan sanggah"| P7
+```
+
 ---
 
 ## 2. Masuk, daftar, dan keamanan akun

@@ -23,6 +23,8 @@ Catatan penting:
 
 ## 1. Identitas, akun, dan akses
 
+Gambar: [PNG](images/erd-identitas-akses.png) · [SVG](images/erd-identitas-akses.svg)
+
 ```mermaid
 erDiagram
   USERS ||--o| APPLICANT_PROFILES : "memiliki profil"
@@ -50,6 +52,13 @@ erDiagram
     text two_factor_secret
     timestamptz last_login_at
     timestamptz deleted_at
+  }
+
+  EDUCATION_LEVELS {
+    int id PK
+    varchar code
+    varchar participant_code
+    varchar name
   }
 
   APPLICANT_PROFILES {
@@ -159,6 +168,8 @@ erDiagram
 
 ## 2. Master data, lowongan, dan formulir
 
+Gambar: [PNG](images/erd-master-lowongan-formulir.png) · [SVG](images/erd-master-lowongan-formulir.svg)
+
 ```mermaid
 erDiagram
   WORK_UNITS |o--o{ WORK_UNITS : "induk unit"
@@ -175,6 +186,12 @@ erDiagram
   USERS ||--o{ VACANCIES : "membuat"
   USERS ||--o{ FORM_TEMPLATES : "membuat"
   USERS |o--o{ FORM_TEMPLATE_VERSIONS : "menerbitkan"
+
+  USERS {
+    int id PK
+    varchar name
+    varchar email
+  }
 
   WORK_UNITS {
     int id PK
@@ -305,6 +322,8 @@ erDiagram
 
 ## 3. Lamaran, jawaban, berkas, dan riwayat
 
+Gambar: [PNG](images/erd-lamaran-berkas.png) · [SVG](images/erd-lamaran-berkas.svg)
+
 ```mermaid
 erDiagram
   USERS ||--o{ APPLICATIONS : "melamar"
@@ -323,6 +342,40 @@ erDiagram
   USERS ||--o{ APPLICATION_NOTES : "penulis"
   APPLICATIONS ||--o{ APPLICATION_ASSIGNMENTS : "penugasan"
   USERS ||--o{ APPLICATION_ASSIGNMENTS : "ditugaskan"
+
+  USERS {
+    int id PK
+    varchar name
+    varchar email
+  }
+
+  VACANCIES {
+    int id PK
+    varchar code
+    varchar title
+    varchar formation_code
+  }
+
+  VACANCY_STAGES {
+    int id PK
+    int vacancy_id FK
+    varchar code
+    varchar name
+    varchar type
+  }
+
+  FORM_TEMPLATE_VERSIONS {
+    int id PK
+    int form_template_id FK
+    int version
+    varchar status
+  }
+
+  DOCUMENT_TYPES {
+    int id PK
+    varchar code
+    varchar name
+  }
 
   APPLICATIONS {
     int id PK
@@ -413,6 +466,8 @@ erDiagram
 
 ## 4. Wawancara, pengumuman, sanggah, dan laporan
 
+Gambar: [PNG](images/erd-seleksi-pengumuman.png) · [SVG](images/erd-seleksi-pengumuman.svg)
+
 ```mermaid
 erDiagram
   APPLICATIONS ||--o{ INTERVIEWS : "dijadwalkan"
@@ -429,6 +484,34 @@ erDiagram
   APPLICATIONS ||--o{ OBJECTIONS : "sanggah"
   USERS |o--o{ OBJECTIONS : "meninjau"
   USERS ||--o{ REPORT_EXPORTS : "membuat ekspor"
+
+  USERS {
+    int id PK
+    varchar name
+    varchar email
+  }
+
+  VACANCIES {
+    int id PK
+    varchar code
+    varchar title
+  }
+
+  APPLICATIONS {
+    int id PK
+    varchar code
+    varchar participant_no
+    varchar status
+    int vacancy_id FK
+  }
+
+  VACANCY_STAGES {
+    int id PK
+    int vacancy_id FK
+    varchar code
+    varchar name
+    varchar type
+  }
 
   INTERVIEWS {
     int id PK
