@@ -1,8 +1,8 @@
 # Sistem Penerimaan Pegawai
 
-Aplikasi penerimaan pegawai untuk satu instansi: formulir yang dapat dikustomisasi HRD, tracking lamaran untuk pelamar, monitoring dan seleksi bertahap di sisi HRD, serta screening AI yang tetap berada di bawah keputusan manusia.
+Aplikasi penerimaan pegawai untuk satu instansi: formulir yang dapat dikustomisasi HRD, tracking lamaran untuk pelamar, monitoring dan seleksi bertahap di sisi HRD, wawancara, pengumuman, sanggah, laporan, dan OCR dokumen. Seluruh keputusan seleksi berada di tangan manusia; modul skrining AI telah dihapus.
 
-Status: **Fase 1 — identitas, master data, dan lowongan berjalan dan terverifikasi via Docker.** VPS, domain, dan gateway AI belum disiapkan. SMTP diputuskan tidak dipakai.
+Status: **Fase 0–6 selesai dan berjalan di server** dengan reverse proxy aaPanel/Cloudflare, OCR worker aktif, dan storage privat lokal. Ekspor PDF laporan dan kanal notifikasi masih menjadi pekerjaan lanjutan; SMTP tidak dipakai.
 
 ## Dokumentasi
 
@@ -10,6 +10,9 @@ Status: **Fase 1 — identitas, master data, dan lowongan berjalan dan terverifi
 |---|---|
 | [AGENTS.md](AGENTS.md) | Pintu masuk AI agent, aturan proyek, status fase |
 | [docs/PLAN.md](docs/PLAN.md) | Scope, arsitektur, roadmap, risiko, keputusan |
+| [docs/SISTEM-DESIGN.md](docs/SISTEM-DESIGN.md) | Desain sistem aktual: arsitektur, modul, alur, keamanan, deployment |
+| [docs/ERD.md](docs/ERD.md) | ERD database per domain (diagram Mermaid) |
+| [docs/PENGGUNAAN.md](docs/PENGGUNAAN.md) | Panduan penggunaan aplikasi per peran |
 | [docs/DATA-MODEL.md](docs/DATA-MODEL.md) | Struktur database dan enum |
 | [docs/API.md](docs/API.md) | Rancangan endpoint dan konvensi |
 | [docs/AI-SCREENING.md](docs/AI-SCREENING.md) | Pipeline screening, redaksi PII, prompt contract |
@@ -76,13 +79,14 @@ cd frontend && npm run lint && npm run typecheck && npm test && npm run build
 
 - Express 5 + TypeScript + Prisma + PostgreSQL 17 + Redis/BullMQ
 - Vue 3 + TypeScript + Vite + shadcn-vue-style + Tailwind v4
-- MinIO/S3 untuk berkas privat
+- Storage privat via volume lokal (`UPLOAD_DIR`); MinIO/S3 tersedia sebagai profil opsional
 - OCRmyPDF + Tesseract untuk dokumen scan
-- Gateway AI OpenAI-compatible, dengan redaksi PII
+- Reverse proxy aaPanel Nginx + Cloudflare; deployment Docker Compose
+- Modul skrining AI sudah dihapus; seluruh keputusan seleksi dilakukan manusia
 
 ## Prinsip
 
 1. Form, tahapan, dan bobot seleksi adalah data, bukan kode.
-2. AI memberi rekomendasi; HRD memutuskan.
-3. Dokumen pelamar privat dan aksesnya diaudit.
-4. UI berbahasa Indonesia, aksesibel, dan tidak generik.
+2. Manusia yang memutuskan; perubahan status lamaran dicatat di linimasa/audit.
+3. Dokumen pelamar privat dan aksesnya lewat signed URL berumur pendek.
+4. UI berbahasa Indonesia, aksesibel, responsif, dan tidak generik.
