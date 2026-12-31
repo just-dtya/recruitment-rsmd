@@ -91,7 +91,7 @@ const steps = [
           <h1
             class="text-3xl font-bold leading-tight tracking-tight text-balance drop-shadow-sm sm:text-4xl lg:text-5xl"
           >
-            Pengadaan Recruitment <br class="hidden sm:block" />Pegawai
+            Bergabunglah dengan <br class="hidden sm:block" />Kami
           </h1>
 
           <p
