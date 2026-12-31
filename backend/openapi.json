@@ -49,10 +49,6 @@
       "description": "Laporan ringkasan, funnel, rekap, dan ekspor CSV"
     },
     {
-      "name": "Screening",
-      "description": "Kriteria dan hasil skrining AI (rekomendasi, bukan keputusan)"
-    },
-    {
       "name": "Settings",
       "description": "Pengaturan instansi dan pengelolaan pengguna"
     }
@@ -12972,6 +12968,9 @@
                           "body": {
                             "type": "string"
                           },
+                          "hasAttachment": {
+                            "type": "boolean"
+                          },
                           "publishedAt": {
                             "type": [
                               "string",
@@ -12996,6 +12995,7 @@
                           "title",
                           "slug",
                           "body",
+                          "hasAttachment",
                           "publishedAt",
                           "isPublic",
                           "createdAt",
@@ -13067,6 +13067,9 @@
                         "body": {
                           "type": "string"
                         },
+                        "hasAttachment": {
+                          "type": "boolean"
+                        },
                         "publishedAt": {
                           "type": [
                             "string",
@@ -13091,6 +13094,7 @@
                         "title",
                         "slug",
                         "body",
+                        "hasAttachment",
                         "publishedAt",
                         "isPublic",
                         "createdAt",
@@ -13101,6 +13105,68 @@
                   "required": [
                     "data"
                   ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/announcements/{slug}/attachment": {
+      "get": {
+        "tags": [
+          "Announcements"
+        ],
+        "summary": "Unduh lampiran PDF pengumuman terbit",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berkas PDF",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
                 }
               }
             }
@@ -13198,6 +13264,9 @@
                           "body": {
                             "type": "string"
                           },
+                          "hasAttachment": {
+                            "type": "boolean"
+                          },
                           "publishedAt": {
                             "type": [
                               "string",
@@ -13222,6 +13291,7 @@
                           "title",
                           "slug",
                           "body",
+                          "hasAttachment",
                           "publishedAt",
                           "isPublic",
                           "createdAt",
@@ -13315,6 +13385,47 @@
                   "body"
                 ]
               }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "vacancyId": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "INVITATION",
+                      "RESULT",
+                      "GENERAL"
+                    ]
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 200
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 20000
+                  },
+                  "attachment": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "vacancyId",
+                  "type",
+                  "title",
+                  "body"
+                ]
+              }
             }
           }
         },
@@ -13355,6 +13466,9 @@
                         "body": {
                           "type": "string"
                         },
+                        "hasAttachment": {
+                          "type": "boolean"
+                        },
                         "publishedAt": {
                           "type": [
                             "string",
@@ -13379,6 +13493,7 @@
                         "title",
                         "slug",
                         "body",
+                        "hasAttachment",
                         "publishedAt",
                         "isPublic",
                         "createdAt",
@@ -13457,6 +13572,370 @@
           },
           "500": {
             "description": "Kesalahan server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/announcements/{id}/attachment": {
+      "get": {
+        "tags": [
+          "Announcements"
+        ],
+        "summary": "Lihat lampiran PDF pengumuman admin",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berkas PDF",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Announcements"
+        ],
+        "summary": "Unggah atau ganti lampiran PDF pengumuman draft",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "attachment": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lampiran tersimpan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "vacancyId": {
+                          "type": "integer"
+                        },
+                        "vacancyTitle": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "INVITATION",
+                            "RESULT",
+                            "GENERAL"
+                          ]
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "slug": {
+                          "type": "string"
+                        },
+                        "body": {
+                          "type": "string"
+                        },
+                        "hasAttachment": {
+                          "type": "boolean"
+                        },
+                        "publishedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "isPublic": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "vacancyId",
+                        "vacancyTitle",
+                        "type",
+                        "title",
+                        "slug",
+                        "body",
+                        "hasAttachment",
+                        "publishedAt",
+                        "isPublic",
+                        "createdAt",
+                        "updatedAt"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Pengumuman sudah terbit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validasi gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Terlalu banyak permintaan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Announcements"
+        ],
+        "summary": "Hapus lampiran PDF pengumuman draft",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Lampiran dihapus"
+          },
+          "409": {
+            "description": "Pengumuman sudah terbit",
             "content": {
               "application/json": {
                 "schema": {
@@ -13579,6 +14058,9 @@
                         "body": {
                           "type": "string"
                         },
+                        "hasAttachment": {
+                          "type": "boolean"
+                        },
                         "publishedAt": {
                           "type": [
                             "string",
@@ -13603,6 +14085,7 @@
                         "title",
                         "slug",
                         "body",
+                        "hasAttachment",
                         "publishedAt",
                         "isPublic",
                         "createdAt",
@@ -13735,6 +14218,9 @@
                         "body": {
                           "type": "string"
                         },
+                        "hasAttachment": {
+                          "type": "boolean"
+                        },
                         "publishedAt": {
                           "type": [
                             "string",
@@ -13759,6 +14245,7 @@
                         "title",
                         "slug",
                         "body",
+                        "hasAttachment",
                         "publishedAt",
                         "isPublic",
                         "createdAt",
@@ -13865,6 +14352,9 @@
                         "body": {
                           "type": "string"
                         },
+                        "hasAttachment": {
+                          "type": "boolean"
+                        },
                         "publishedAt": {
                           "type": [
                             "string",
@@ -13889,6 +14379,7 @@
                         "title",
                         "slug",
                         "body",
+                        "hasAttachment",
                         "publishedAt",
                         "isPublic",
                         "createdAt",
@@ -15201,1591 +15692,6 @@
           },
           "404": {
             "description": "Tidak ditemukan",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string"
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "details": {}
-                      },
-                      "required": [
-                        "code",
-                        "message"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/admin/vacancies/{id}/criteria": {
-      "get": {
-        "tags": [
-          "Screening"
-        ],
-        "summary": "Daftar kriteria skrining per lowongan",
-        "security": [
-          {
-            "cookieAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Kriteria",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "integer"
-                          },
-                          "vacancyId": {
-                            "type": "integer"
-                          },
-                          "code": {
-                            "type": "string"
-                          },
-                          "label": {
-                            "type": "string"
-                          },
-                          "description": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "type": {
-                            "type": "string",
-                            "enum": [
-                              "HARD",
-                              "SOFT"
-                            ]
-                          },
-                          "weight": {
-                            "type": "number"
-                          },
-                          "source": {
-                            "type": "string",
-                            "enum": [
-                              "FORM",
-                              "DOCUMENT",
-                              "PROFILE"
-                            ]
-                          },
-                          "config": {}
-                        },
-                        "required": [
-                          "id",
-                          "vacancyId",
-                          "code",
-                          "label",
-                          "description",
-                          "type",
-                          "weight",
-                          "source"
-                        ]
-                      }
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ]
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Belum masuk",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string"
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "details": {}
-                      },
-                      "required": [
-                        "code",
-                        "message"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "Screening"
-        ],
-        "summary": "Buat kriteria skrining",
-        "security": [
-          {
-            "cookieAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 60
-                  },
-                  "label": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 150
-                  },
-                  "description": {
-                    "type": "string",
-                    "maxLength": 1000
-                  },
-                  "type": {
-                    "type": "string",
-                    "enum": [
-                      "HARD",
-                      "SOFT"
-                    ]
-                  },
-                  "weight": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100,
-                    "default": 1
-                  },
-                  "source": {
-                    "type": "string",
-                    "enum": [
-                      "FORM",
-                      "DOCUMENT",
-                      "PROFILE"
-                    ]
-                  },
-                  "config": {
-                    "type": "object",
-                    "additionalProperties": {}
-                  }
-                },
-                "required": [
-                  "code",
-                  "label",
-                  "type",
-                  "source"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Kriteria dibuat",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "integer"
-                        },
-                        "vacancyId": {
-                          "type": "integer"
-                        },
-                        "code": {
-                          "type": "string"
-                        },
-                        "label": {
-                          "type": "string"
-                        },
-                        "description": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "type": {
-                          "type": "string",
-                          "enum": [
-                            "HARD",
-                            "SOFT"
-                          ]
-                        },
-                        "weight": {
-                          "type": "number"
-                        },
-                        "source": {
-                          "type": "string",
-                          "enum": [
-                            "FORM",
-                            "DOCUMENT",
-                            "PROFILE"
-                          ]
-                        },
-                        "config": {}
-                      },
-                      "required": [
-                        "id",
-                        "vacancyId",
-                        "code",
-                        "label",
-                        "description",
-                        "type",
-                        "weight",
-                        "source"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ]
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Kode dipakai",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string"
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "details": {}
-                      },
-                      "required": [
-                        "code",
-                        "message"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/admin/vacancies/{id}/criteria/{criterionId}": {
-      "patch": {
-        "tags": [
-          "Screening"
-        ],
-        "summary": "Ubah kriteria skrining",
-        "security": [
-          {
-            "cookieAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "name": "criterionId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 60
-                  },
-                  "label": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 150
-                  },
-                  "description": {
-                    "type": "string",
-                    "maxLength": 1000
-                  },
-                  "type": {
-                    "type": "string",
-                    "enum": [
-                      "HARD",
-                      "SOFT"
-                    ]
-                  },
-                  "weight": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 100,
-                    "default": 1
-                  },
-                  "source": {
-                    "type": "string",
-                    "enum": [
-                      "FORM",
-                      "DOCUMENT",
-                      "PROFILE"
-                    ]
-                  },
-                  "config": {
-                    "type": "object",
-                    "additionalProperties": {}
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Kriteria diperbarui",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "integer"
-                        },
-                        "vacancyId": {
-                          "type": "integer"
-                        },
-                        "code": {
-                          "type": "string"
-                        },
-                        "label": {
-                          "type": "string"
-                        },
-                        "description": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "type": {
-                          "type": "string",
-                          "enum": [
-                            "HARD",
-                            "SOFT"
-                          ]
-                        },
-                        "weight": {
-                          "type": "number"
-                        },
-                        "source": {
-                          "type": "string",
-                          "enum": [
-                            "FORM",
-                            "DOCUMENT",
-                            "PROFILE"
-                          ]
-                        },
-                        "config": {}
-                      },
-                      "required": [
-                        "id",
-                        "vacancyId",
-                        "code",
-                        "label",
-                        "description",
-                        "type",
-                        "weight",
-                        "source"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "Screening"
-        ],
-        "summary": "Hapus kriteria skrining",
-        "security": [
-          {
-            "cookieAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "name": "criterionId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Kriteria dihapus"
-          }
-        }
-      }
-    },
-    "/admin/applications/{id}/ai-screening": {
-      "post": {
-        "tags": [
-          "Screening"
-        ],
-        "summary": "Jalankan skrining AI untuk satu lamaran (antrean)",
-        "security": [
-          {
-            "cookieAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "force": {
-                    "type": "boolean",
-                    "default": false
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "202": {
-            "description": "Skrining antre",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "queued": {
-                          "type": "boolean",
-                          "enum": [
-                            true
-                          ]
-                        },
-                        "applicationId": {
-                          "type": "integer"
-                        }
-                      },
-                      "required": [
-                        "queued",
-                        "applicationId"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/admin/vacancies/{id}/ai-screenings": {
-      "post": {
-        "tags": [
-          "Screening"
-        ],
-        "summary": "Jalankan skrining batch per lowongan",
-        "security": [
-          {
-            "cookieAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "status": {
-                    "type": "string",
-                    "maxLength": 30
-                  },
-                  "force": {
-                    "type": "boolean",
-                    "default": false
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "202": {
-            "description": "Batch antre",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "batchId": {
-                          "type": "integer"
-                        },
-                        "queued": {
-                          "type": "integer"
-                        },
-                        "total": {
-                          "type": "integer"
-                        }
-                      },
-                      "required": [
-                        "batchId",
-                        "queued",
-                        "total"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/admin/ai-screenings": {
-      "get": {
-        "tags": [
-          "Screening"
-        ],
-        "summary": "Daftar hasil skrining AI",
-        "security": [
-          {
-            "cookieAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "status",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "vacancyId",
-            "in": "query",
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "name": "applicationId",
-            "in": "query",
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "default": 1
-            }
-          },
-          {
-            "name": "perPage",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "default": 20
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Hasil skrining",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "items": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "integer"
-                              },
-                              "applicationId": {
-                                "type": "integer"
-                              },
-                              "applicationCode": {
-                                "type": "string"
-                              },
-                              "applicant": {
-                                "type": "object",
-                                "properties": {
-                                  "id": {
-                                    "type": "integer"
-                                  },
-                                  "name": {
-                                    "type": "string"
-                                  },
-                                  "email": {
-                                    "type": "string"
-                                  }
-                                },
-                                "required": [
-                                  "id",
-                                  "name",
-                                  "email"
-                                ]
-                              },
-                              "vacancyId": {
-                                "type": "integer"
-                              },
-                              "vacancyTitle": {
-                                "type": "string"
-                              },
-                              "batchId": {
-                                "type": [
-                                  "integer",
-                                  "null"
-                                ]
-                              },
-                              "provider": {
-                                "type": "string"
-                              },
-                              "model": {
-                                "type": "string"
-                              },
-                              "promptVersion": {
-                                "type": "string"
-                              },
-                              "status": {
-                                "type": "string",
-                                "enum": [
-                                  "QUEUED",
-                                  "RUNNING",
-                                  "COMPLETED",
-                                  "FAILED",
-                                  "NEEDS_REVIEW"
-                                ]
-                              },
-                              "inputSnapshot": {},
-                              "result": {},
-                              "criteriaScores": {},
-                              "totalScore": {
-                                "type": [
-                                  "number",
-                                  "null"
-                                ]
-                              },
-                              "recommendation": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ],
-                                "enum": [
-                                  "RECOMMENDED",
-                                  "REVIEW",
-                                  "NOT_RECOMMENDED",
-                                  null
-                                ]
-                              },
-                              "confidence": {
-                                "type": [
-                                  "number",
-                                  "null"
-                                ]
-                              },
-                              "flags": {},
-                              "tokensInput": {
-                                "type": [
-                                  "integer",
-                                  "null"
-                                ]
-                              },
-                              "tokensOutput": {
-                                "type": [
-                                  "integer",
-                                  "null"
-                                ]
-                              },
-                              "durationMs": {
-                                "type": [
-                                  "integer",
-                                  "null"
-                                ]
-                              },
-                              "errorMessage": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "reviewedBy": {
-                                "type": [
-                                  "integer",
-                                  "null"
-                                ]
-                              },
-                              "reviewedAt": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "hrOverride": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ],
-                                "enum": [
-                                  "ACCEPT",
-                                  "REJECT",
-                                  "MODIFY",
-                                  null
-                                ]
-                              },
-                              "overrideReason": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "startedAt": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "finishedAt": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "createdAt": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "applicationId",
-                              "applicationCode",
-                              "applicant",
-                              "vacancyId",
-                              "vacancyTitle",
-                              "batchId",
-                              "provider",
-                              "model",
-                              "promptVersion",
-                              "status",
-                              "totalScore",
-                              "recommendation",
-                              "confidence",
-                              "tokensInput",
-                              "tokensOutput",
-                              "durationMs",
-                              "errorMessage",
-                              "reviewedBy",
-                              "reviewedAt",
-                              "hrOverride",
-                              "overrideReason",
-                              "startedAt",
-                              "finishedAt",
-                              "createdAt"
-                            ]
-                          }
-                        },
-                        "total": {
-                          "type": "integer"
-                        },
-                        "page": {
-                          "type": "integer"
-                        },
-                        "perPage": {
-                          "type": "integer"
-                        }
-                      },
-                      "required": [
-                        "items",
-                        "total",
-                        "page",
-                        "perPage"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ]
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Belum masuk",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string"
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "details": {}
-                      },
-                      "required": [
-                        "code",
-                        "message"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/admin/ai-screenings/{id}": {
-      "get": {
-        "tags": [
-          "Screening"
-        ],
-        "summary": "Detail hasil skrining AI",
-        "security": [
-          {
-            "cookieAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Detail skrining",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "integer"
-                        },
-                        "applicationId": {
-                          "type": "integer"
-                        },
-                        "applicationCode": {
-                          "type": "string"
-                        },
-                        "applicant": {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "type": "integer"
-                            },
-                            "name": {
-                              "type": "string"
-                            },
-                            "email": {
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "name",
-                            "email"
-                          ]
-                        },
-                        "vacancyId": {
-                          "type": "integer"
-                        },
-                        "vacancyTitle": {
-                          "type": "string"
-                        },
-                        "batchId": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "provider": {
-                          "type": "string"
-                        },
-                        "model": {
-                          "type": "string"
-                        },
-                        "promptVersion": {
-                          "type": "string"
-                        },
-                        "status": {
-                          "type": "string",
-                          "enum": [
-                            "QUEUED",
-                            "RUNNING",
-                            "COMPLETED",
-                            "FAILED",
-                            "NEEDS_REVIEW"
-                          ]
-                        },
-                        "inputSnapshot": {},
-                        "result": {},
-                        "criteriaScores": {},
-                        "totalScore": {
-                          "type": [
-                            "number",
-                            "null"
-                          ]
-                        },
-                        "recommendation": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "enum": [
-                            "RECOMMENDED",
-                            "REVIEW",
-                            "NOT_RECOMMENDED",
-                            null
-                          ]
-                        },
-                        "confidence": {
-                          "type": [
-                            "number",
-                            "null"
-                          ]
-                        },
-                        "flags": {},
-                        "tokensInput": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "tokensOutput": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "durationMs": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "errorMessage": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "reviewedBy": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "reviewedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "hrOverride": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "enum": [
-                            "ACCEPT",
-                            "REJECT",
-                            "MODIFY",
-                            null
-                          ]
-                        },
-                        "overrideReason": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "startedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "finishedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "createdAt": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "applicationId",
-                        "applicationCode",
-                        "applicant",
-                        "vacancyId",
-                        "vacancyTitle",
-                        "batchId",
-                        "provider",
-                        "model",
-                        "promptVersion",
-                        "status",
-                        "totalScore",
-                        "recommendation",
-                        "confidence",
-                        "tokensInput",
-                        "tokensOutput",
-                        "durationMs",
-                        "errorMessage",
-                        "reviewedBy",
-                        "reviewedAt",
-                        "hrOverride",
-                        "overrideReason",
-                        "startedAt",
-                        "finishedAt",
-                        "createdAt"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ]
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Tidak ditemukan",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string"
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "details": {}
-                      },
-                      "required": [
-                        "code",
-                        "message"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "Screening"
-        ],
-        "summary": "Hapus hasil skrining AI",
-        "security": [
-          {
-            "cookieAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Hasil skrining dihapus"
-          }
-        }
-      }
-    },
-    "/admin/ai-screenings/{id}/rerun": {
-      "post": {
-        "tags": [
-          "Screening"
-        ],
-        "summary": "Jalankan ulang skrining (paksa)",
-        "security": [
-          {
-            "cookieAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "description": "Skrining ulang antre",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "queued": {
-                          "type": "boolean",
-                          "enum": [
-                            true
-                          ]
-                        },
-                        "applicationId": {
-                          "type": "integer"
-                        }
-                      },
-                      "required": [
-                        "queued",
-                        "applicationId"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/admin/ai-screenings/{id}/review": {
-      "post": {
-        "tags": [
-          "Screening"
-        ],
-        "summary": "Tinjau hasil: terima / tolak / timpa (wajib alasan untuk tolak & timpa)",
-        "security": [
-          {
-            "cookieAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "decision": {
-                    "type": "string",
-                    "enum": [
-                      "ACCEPT",
-                      "REJECT",
-                      "MODIFY"
-                    ]
-                  },
-                  "reason": {
-                    "type": "string",
-                    "maxLength": 2000
-                  },
-                  "criteriaOverrides": {
-                    "type": "object",
-                    "additionalProperties": {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 100
-                    }
-                  }
-                },
-                "required": [
-                  "decision"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Hasil ditinjau",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "integer"
-                        },
-                        "applicationId": {
-                          "type": "integer"
-                        },
-                        "applicationCode": {
-                          "type": "string"
-                        },
-                        "applicant": {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "type": "integer"
-                            },
-                            "name": {
-                              "type": "string"
-                            },
-                            "email": {
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "name",
-                            "email"
-                          ]
-                        },
-                        "vacancyId": {
-                          "type": "integer"
-                        },
-                        "vacancyTitle": {
-                          "type": "string"
-                        },
-                        "batchId": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "provider": {
-                          "type": "string"
-                        },
-                        "model": {
-                          "type": "string"
-                        },
-                        "promptVersion": {
-                          "type": "string"
-                        },
-                        "status": {
-                          "type": "string",
-                          "enum": [
-                            "QUEUED",
-                            "RUNNING",
-                            "COMPLETED",
-                            "FAILED",
-                            "NEEDS_REVIEW"
-                          ]
-                        },
-                        "inputSnapshot": {},
-                        "result": {},
-                        "criteriaScores": {},
-                        "totalScore": {
-                          "type": [
-                            "number",
-                            "null"
-                          ]
-                        },
-                        "recommendation": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "enum": [
-                            "RECOMMENDED",
-                            "REVIEW",
-                            "NOT_RECOMMENDED",
-                            null
-                          ]
-                        },
-                        "confidence": {
-                          "type": [
-                            "number",
-                            "null"
-                          ]
-                        },
-                        "flags": {},
-                        "tokensInput": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "tokensOutput": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "durationMs": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "errorMessage": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "reviewedBy": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ]
-                        },
-                        "reviewedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "hrOverride": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "enum": [
-                            "ACCEPT",
-                            "REJECT",
-                            "MODIFY",
-                            null
-                          ]
-                        },
-                        "overrideReason": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "startedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "finishedAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "createdAt": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "applicationId",
-                        "applicationCode",
-                        "applicant",
-                        "vacancyId",
-                        "vacancyTitle",
-                        "batchId",
-                        "provider",
-                        "model",
-                        "promptVersion",
-                        "status",
-                        "totalScore",
-                        "recommendation",
-                        "confidence",
-                        "tokensInput",
-                        "tokensOutput",
-                        "durationMs",
-                        "errorMessage",
-                        "reviewedBy",
-                        "reviewedAt",
-                        "hrOverride",
-                        "overrideReason",
-                        "startedAt",
-                        "finishedAt",
-                        "createdAt"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ]
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Sudah ditinjau / belum dapat ditinjau",
             "content": {
               "application/json": {
                 "schema": {

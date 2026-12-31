@@ -1238,6 +1238,7 @@ const AnnouncementSchema = z.object({
   title: z.string(),
   slug: z.string(),
   body: z.string(),
+  hasAttachment: z.boolean(),
   publishedAt: z.string().nullable(),
   isPublic: z.boolean(),
   createdAt: z.string(),
@@ -1406,6 +1407,18 @@ registry.registerPath({
 
 registry.registerPath({
   method: 'get',
+  path: '/public/announcements/{slug}/attachment',
+  tags: ['Announcements'],
+  summary: 'Unduh lampiran PDF pengumuman terbit',
+  parameters: [{ name: 'slug', in: 'path', required: true, schema: { type: 'string' } }],
+  responses: {
+    200: { description: 'Berkas PDF', content: { 'application/pdf': { schema: z.string().openapi({ format: 'binary' }) } } },
+    404: { description: 'Tidak ditemukan', content: { 'application/json': { schema: ErrorSchema } } },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
   path: '/admin/announcements',
   tags: ['Announcements'],
   summary: 'Daftar semua pengumuman admin',
@@ -1434,12 +1447,72 @@ registry.registerPath({
             body: z.string().min(10).max(20_000),
           }),
         },
+        'multipart/form-data': {
+          schema: z.object({
+            vacancyId: z.coerce.number().int(),
+            type: z.enum(['INVITATION', 'RESULT', 'GENERAL']),
+            title: z.string().min(3).max(200),
+            body: z.string().min(10).max(20_000),
+            attachment: z.any().openapi({ type: 'string', format: 'binary' }).optional(),
+          }),
+        },
       },
     },
   },
   responses: {
     201: { description: 'Pengumuman dibuat', ...json(z.object({ data: AnnouncementSchema })) },
     ...errorResponses,
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/admin/announcements/{id}/attachment',
+  tags: ['Announcements'],
+  summary: 'Lihat lampiran PDF pengumuman admin',
+  security: [{ cookieAuth: [] }],
+  parameters: [vacancyIdParam],
+  responses: {
+    200: { description: 'Berkas PDF', content: { 'application/pdf': { schema: z.string().openapi({ format: 'binary' }) } } },
+    404: { description: 'Tidak ditemukan', content: { 'application/json': { schema: ErrorSchema } } },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/admin/announcements/{id}/attachment',
+  tags: ['Announcements'],
+  summary: 'Unggah atau ganti lampiran PDF pengumuman draft',
+  security: [{ cookieAuth: [] }],
+  parameters: [vacancyIdParam],
+  request: {
+    body: {
+      content: {
+        'multipart/form-data': {
+          schema: z.object({
+            attachment: z.any().openapi({ type: 'string', format: 'binary' }),
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    200: { description: 'Lampiran tersimpan', ...json(z.object({ data: AnnouncementSchema })) },
+    409: { description: 'Pengumuman sudah terbit', content: { 'application/json': { schema: ErrorSchema } } },
+    ...errorResponses,
+  },
+});
+
+registry.registerPath({
+  method: 'delete',
+  path: '/admin/announcements/{id}/attachment',
+  tags: ['Announcements'],
+  summary: 'Hapus lampiran PDF pengumuman draft',
+  security: [{ cookieAuth: [] }],
+  parameters: [vacancyIdParam],
+  responses: {
+    204: { description: 'Lampiran dihapus' },
+    409: { description: 'Pengumuman sudah terbit', content: { 'application/json': { schema: ErrorSchema } } },
   },
 });
 

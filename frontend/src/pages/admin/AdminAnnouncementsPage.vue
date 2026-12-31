@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Megaphone, Plus, Trash2 } from 'lucide-vue-next'
+import { FileText, Megaphone, Paperclip, Plus, Trash2 } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { toast } from 'vue-sonner'
 import EmptyState from '@/components/app/EmptyState.vue'
@@ -43,12 +43,87 @@ const deleteTarget = computed(
   () => announcements.value.find((item) => item.id === confirmingDeleteId.value) ?? null,
 )
 
+const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024
+const attachmentFile = ref<File | null>(null)
+const attachmentInputKey = ref(0)
+
 const form = reactive({
   vacancyId: '',
   type: 'RESULT' as AnnouncementType,
   title: '',
   body: '',
 })
+
+function validatePdf(file: File): string | null {
+  const isPdfType = file.type === 'application/pdf'
+  const isPdfName = file.name.toLowerCase().endsWith('.pdf')
+  if (!isPdfType && !isPdfName) return 'Lampiran harus berupa berkas PDF.'
+  if (file.size > MAX_ATTACHMENT_BYTES) return 'Ukuran lampiran PDF maksimal 5 MB.'
+  return null
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  return `${Math.max(1, Math.ceil(bytes / 1024))} KB`
+}
+
+function handleAttachmentSelect(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0] ?? null
+  if (!file) {
+    attachmentFile.value = null
+    return
+  }
+  const message = validatePdf(file)
+  if (message) {
+    toast.error(message)
+    input.value = ''
+    attachmentFile.value = null
+    return
+  }
+  attachmentFile.value = file
+}
+
+async function handleRowAttachment(id: number, event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  const message = validatePdf(file)
+  if (message) {
+    toast.error(message)
+    input.value = ''
+    return
+  }
+  actingId.value = id
+  try {
+    const formData = new FormData()
+    formData.append('attachment', file)
+    await apiFetch<Announcement>(`/admin/announcements/${id}/attachment`, {
+      method: 'POST',
+      body: formData,
+    })
+    toast.success('Lampiran PDF tersimpan.')
+    await loadAll()
+  } catch (caught) {
+    toast.error(caught instanceof ApiError ? caught.message : 'Lampiran PDF gagal diunggah.')
+  } finally {
+    actingId.value = null
+    input.value = ''
+  }
+}
+
+async function handleRemoveAttachment(id: number) {
+  actingId.value = id
+  try {
+    await apiFetch<void>(`/admin/announcements/${id}/attachment`, { method: 'DELETE' })
+    toast.success('Lampiran PDF dihapus.')
+    await loadAll()
+  } catch (caught) {
+    toast.error(caught instanceof ApiError ? caught.message : 'Lampiran PDF gagal dihapus.')
+  } finally {
+    actingId.value = null
+  }
+}
 
 async function loadAll() {
   loading.value = true
@@ -75,19 +150,22 @@ async function handleSubmit() {
   }
   submitting.value = true
   try {
+    const formData = new FormData()
+    formData.append('vacancyId', form.vacancyId)
+    formData.append('type', form.type)
+    formData.append('title', form.title)
+    formData.append('body', form.body)
+    if (attachmentFile.value) formData.append('attachment', attachmentFile.value)
     await apiFetch<Announcement>('/admin/announcements', {
       method: 'POST',
-      body: JSON.stringify({
-        vacancyId: Number(form.vacancyId),
-        type: form.type,
-        title: form.title,
-        body: form.body,
-      }),
+      body: formData,
     })
     toast.success('Pengumuman draft dibuat.')
     createOpen.value = false
     form.title = ''
     form.body = ''
+    attachmentFile.value = null
+    attachmentInputKey.value += 1
     await loadAll()
   } catch (caught) {
     toast.error(caught instanceof ApiError ? caught.message : 'Pengumuman gagal dibuat.')
@@ -185,6 +263,25 @@ onMounted(loadAll)
               <Label for="announcement-body">Isi pengumuman</Label>
               <Textarea id="announcement-body" v-model="form.body" :rows="6" required />
             </div>
+            <div class="space-y-1.5">
+              <Label for="announcement-attachment">
+                Lampiran PDF <span class="font-normal text-muted-foreground">(opsional)</span>
+              </Label>
+              <Input
+                :key="attachmentInputKey"
+                id="announcement-attachment"
+                type="file"
+                accept="application/pdf,.pdf"
+                @change="handleAttachmentSelect"
+              />
+              <p class="text-xs text-muted-foreground">
+                Format PDF, maksimal 5 MB. Lampiran dapat dilihat publik setelah pengumuman
+                diterbitkan.
+              </p>
+              <p v-if="attachmentFile" class="text-xs font-medium text-foreground">
+                {{ attachmentFile.name }} ({{ formatFileSize(attachmentFile.size) }})
+              </p>
+            </div>
             <div class="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
               <Button type="button" variant="outline" class="min-h-11" @click="createOpen = false">
                 Batal
@@ -236,7 +333,10 @@ onMounted(loadAll)
             <TableBody>
               <TableRow v-for="item in announcements" :key="item.id">
                 <TableCell>
-                  <span class="block max-w-72 truncate font-medium">{{ item.title }}</span>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="block max-w-72 truncate font-medium">{{ item.title }}</span>
+                    <Badge v-if="item.hasAttachment" variant="outline">PDF</Badge>
+                  </div>
                   <span class="block max-w-72 truncate text-xs text-muted-foreground">
                     {{ item.vacancyTitle }}
                   </span>
@@ -249,6 +349,47 @@ onMounted(loadAll)
                 </TableCell>
                 <TableCell>
                   <div class="flex flex-wrap justify-end gap-1.5">
+                    <Button
+                      v-if="item.hasAttachment"
+                      as-child
+                      variant="outline"
+                      size="sm"
+                      class="min-h-11"
+                    >
+                      <a
+                        :href="`/api/v1/admin/announcements/${item.id}/attachment`"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <FileText class="size-4" />
+                        Lihat PDF
+                      </a>
+                    </Button>
+                    <label
+                      v-if="!item.publishedAt"
+                      class="inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-input bg-background px-3 text-sm font-semibold shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground"
+                      :class="actingId === item.id ? 'pointer-events-none opacity-50' : ''"
+                    >
+                      <Paperclip class="size-4" />
+                      {{ item.hasAttachment ? 'Ganti PDF' : 'Unggah PDF' }}
+                      <Input
+                        type="file"
+                        accept="application/pdf,.pdf"
+                        class="sr-only h-auto w-auto border-0 px-0 py-0 shadow-none"
+                        :disabled="actingId === item.id"
+                        @change="handleRowAttachment(item.id, $event)"
+                      />
+                    </label>
+                    <Button
+                      v-if="!item.publishedAt && item.hasAttachment"
+                      variant="ghost"
+                      size="sm"
+                      class="min-h-11 text-destructive hover:text-destructive"
+                      :disabled="actingId === item.id"
+                      @click="handleRemoveAttachment(item.id)"
+                    >
+                      Hapus PDF
+                    </Button>
                     <Button
                       v-if="!item.publishedAt"
                       size="sm"

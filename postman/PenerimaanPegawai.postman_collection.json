@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Penerimaan Pegawai API",
-    "description": "Kontrak awal API v1: health, CSRF, registrasi, login, sesi, dan logout. Autentikasi memakai cookie sesi httpOnly; request mutasi wajib menyertakan header X-CSRF-Token.",
+    "description": "Kontrak API v1: health, autentikasi, dan contoh lampiran PDF pengumuman. Autentikasi memakai cookie sesi httpOnly; request mutasi wajib menyertakan header X-CSRF-Token.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -20,8 +20,12 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/health",
-              "host": ["{{baseUrl}}"],
-              "path": ["health"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
             },
             "description": "Cek status API. Tidak memerlukan autentikasi."
           },
@@ -52,8 +56,13 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/health/ready",
-              "host": ["{{baseUrl}}"],
-              "path": ["health", "ready"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health",
+                "ready"
+              ]
             },
             "description": "Cek koneksi database dan Redis. Membutuhkan Postgres dan Redis aktif."
           },
@@ -89,8 +98,13 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/auth/csrf",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "csrf"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "csrf"
+              ]
             },
             "description": "Menerbitkan token CSRF dan cookie sesi. Jalankan sebelum request mutasi."
           },
@@ -133,8 +147,13 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/register",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "register"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
             },
             "description": "Membuat akun pelamar dan langsung memulai sesi."
           },
@@ -176,8 +195,13 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/auth/me",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "me"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
             },
             "description": "Mengembalikan profil pengguna berdasarkan cookie sesi."
           },
@@ -211,8 +235,13 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/auth/logout",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "logout"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
             },
             "description": "Menghapus sesi dan cookie autentikasi."
           },
@@ -241,8 +270,13 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/auth/csrf",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "csrf"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "csrf"
+              ]
             },
             "description": "Menerbitkan token CSRF baru setelah sesi lama dihapus."
           },
@@ -284,8 +318,13 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "login"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
             },
             "description": "Masuk dengan akun yang baru didaftarkan. Jika 2FA aktif, respons berisi twoFactorRequired. Setelah 5 percobaan gagal untuk email + IP yang sama dalam 5 menit, respons 429 dengan error.code LOGIN_RATE_LIMITED, header Retry-After, dan error.details.retryAfterSeconds."
           },
@@ -316,8 +355,13 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/auth/me",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "me"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
             },
             "description": "Memastikan sesi baru valid."
           },
@@ -355,8 +399,13 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "login"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
             },
             "description": "Skenario negatif: request mutasi tanpa header CSRF harus ditolak."
           },
@@ -375,6 +424,88 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Announcements",
+      "item": [
+        {
+          "name": "Unggah lampiran PDF pengumuman draft (pilih berkas manual)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "attachment",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/announcements/{{announcementId}}/attachment",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "announcements",
+                "{{announcementId}}",
+                "attachment"
+              ]
+            },
+            "description": "Memerlukan sesi admin/HRD. Pilih berkas PDF (maks. 5 MB) pada field attachment. Pengumuman harus berstatus draft."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Lampiran tersimpan', () => pm.expect(body.data.hasAttachment).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lihat lampiran PDF pengumuman publik",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/pdf"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/public/announcements/{{announcementSlug}}/attachment",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "announcements",
+                "{{announcementSlug}}",
+                "attachment"
+              ]
+            },
+            "description": "Mengembalikan PDF inline untuk pengumuman yang sudah terbit dan memiliki lampiran."
+          }
+        }
+      ]
     }
   ],
   "variable": [
@@ -388,6 +519,14 @@
     },
     {
       "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "announcementId",
+      "value": ""
+    },
+    {
+      "key": "announcementSlug",
       "value": ""
     }
   ]

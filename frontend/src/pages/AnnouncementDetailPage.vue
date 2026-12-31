@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Megaphone } from 'lucide-vue-next'
+import { ArrowLeft, FileText, Megaphone } from 'lucide-vue-next'
 import { onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import EmptyState from '@/components/app/EmptyState.vue'
@@ -90,6 +90,18 @@ onMounted(load)
         </CardHeader>
         <CardContent>
           <p class="whitespace-pre-line text-sm leading-relaxed">{{ announcement.body }}</p>
+          <div v-if="announcement.hasAttachment" class="mt-4 border-t border-border pt-4">
+            <Button as-child variant="outline" class="min-h-11">
+              <a
+                :href="`/api/v1/public/announcements/${announcement.slug}/attachment`"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <FileText class="size-4" />
+                Lihat Lampiran PDF
+              </a>
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </article>

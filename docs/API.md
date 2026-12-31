@@ -276,9 +276,13 @@ Alur status yang diizinkan: `SUBMITTED → ADMINISTRATION → HR_REVIEW → INTE
 | POST | `/admin/interviews/{id}/scores` | Skor panelis `{rubric?,totalScore,recommendation?,notes?}`; upsert per panelis |
 | GET | `/public/announcements` | Pengumuman terbit |
 | GET | `/public/announcements/{slug}` | Detail pengumuman terbit |
-| GET | `/admin/announcements?vacancyId=` | Semua pengumuman admin |
-| POST | `/admin/announcements` | Buat draft `{vacancyId,type,title,body}` |
+| GET | `/public/announcements/{slug}/attachment` | Lampiran PDF pengumuman terbit (inline PDF; `404` bila tidak ada/lampiran belum terbit) |
+| GET | `/admin/announcements?vacancyId=` | Semua pengumuman admin (termasuk `hasAttachment`) |
+| POST | `/admin/announcements` | Buat draft; JSON `{vacancyId,type,title,body}` atau `multipart/form-data` dengan field yang sama + `attachment` PDF opsional (maks. 5 MB) |
 | PATCH | `/admin/announcements/{id}` | Ubah draft; yang terbit `409` |
+| GET | `/admin/announcements/{id}/attachment` | Lihat lampiran PDF pengumuman oleh admin/HRD |
+| POST | `/admin/announcements/{id}/attachment` | Unggah/ganti lampiran PDF draft (`multipart` field `attachment`, maks. 5 MB; terbit `409`) |
+| DELETE | `/admin/announcements/{id}/attachment` | Hapus lampiran PDF draft (`204`; terbit `409`) |
 | POST | `/admin/announcements/{id}/publish` | Terbitkan (`publishedAt`, `isPublic`) |
 | POST | `/admin/announcements/{id}/unpublish` | Tarik pengumuman |
 | DELETE | `/admin/announcements/{id}` | Hapus draft |
@@ -321,8 +325,9 @@ Khusus role `admin`/`hrd`.
 |---|---|---|
 | GET | `/public/vacancies` | Daftar lowongan `published` |
 | GET | `/public/vacancies/{slug}` | Detail lowongan + dokumen wajib |
-| GET | `/public/announcements` | Pengumuman publik |
+| GET | `/public/announcements` | Pengumuman publik (termasuk flag `hasAttachment`) |
 | GET | `/public/announcements/{slug}` | Detail pengumuman |
+| GET | `/public/announcements/{slug}/attachment` | Unduh lampiran PDF pengumuman yang sudah terbit |
 | GET | `/public/site` | Identitas situs publik `{siteName, institutionName}` dari pengaturan (bawaan: Penerimaan Pegawai / Instansi Pemerintah) |
 | GET | `/public/master-data` | Jenjang pendidikan, jenis dokumen |
 | POST | `/public/tracking` | Lacak lamaran (kode + email) |
@@ -518,7 +523,10 @@ Respons `409` jika transisi tidak valid.
 | Method | Path | Keterangan |
 |---|---|---|
 | GET | `/admin/announcements` | Daftar |
-| POST | `/admin/announcements` | Buat |
+| POST | `/admin/announcements` | Buat (JSON atau multipart dengan `attachment` PDF opsional, maks. 5 MB) |
+| GET | `/admin/announcements/{id}/attachment` | Lihat lampiran PDF |
+| POST | `/admin/announcements/{id}/attachment` | Unggah/ganti lampiran PDF draft |
+| DELETE | `/admin/announcements/{id}/attachment` | Hapus lampiran PDF draft |
 | PATCH | `/admin/announcements/{id}` | Ubah |
 | POST | `/admin/announcements/{id}/publish` | Publikasi + email |
 | POST | `/admin/announcements/{id}/unpublish` | Tarik |

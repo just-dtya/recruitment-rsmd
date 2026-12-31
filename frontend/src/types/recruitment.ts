@@ -395,6 +395,7 @@ export interface Announcement {
   title: string
   slug: string
   body: string
+  hasAttachment: boolean
   publishedAt: string | null
   isPublic: boolean
   createdAt: string

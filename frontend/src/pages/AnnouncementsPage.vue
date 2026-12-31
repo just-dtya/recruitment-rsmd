@@ -82,6 +82,7 @@ onMounted(load)
           <div class="flex flex-wrap gap-2">
             <Badge variant="outline">{{ announcementTypeLabel(item.type) }}</Badge>
             <Badge variant="outline">{{ item.vacancyTitle }}</Badge>
+            <Badge v-if="item.hasAttachment" variant="outline">Lampiran PDF</Badge>
           </div>
           <CardTitle class="mt-2">{{ item.title }}</CardTitle>
           <CardDescription class="line-clamp-3">{{ item.body }}</CardDescription>

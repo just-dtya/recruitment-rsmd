@@ -24,6 +24,7 @@ Koleksi ini adalah kontrak perilaku API v1 untuk alur health dan autentikasi.
 - Autentikasi memakai cookie sesi httpOnly; tidak ada JWT di localStorage.
 - Setiap request mutasi wajib menyertakan `X-CSRF-Token` yang diperoleh dari `GET /auth/csrf`.
 - Token CSRF disimpan sebagai collection variable dan diperbarui setelah registrasi/login.
+- Pengumuman admin mendukung lampiran PDF (maks. 5 MB) melalui `POST /admin/announcements` (multipart `attachment`) atau `POST /admin/announcements/{id}/attachment`; lampiran publik diakses lewat `GET /public/announcements/{slug}/attachment`.
 - Jangan menyimpan kredensial produksi di environment Postman yang di-commit.
 
 ## 2FA
