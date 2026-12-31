@@ -19,6 +19,7 @@ Dokumen ini adalah pintu masuk untuk AI agent. Baca bagian ini dulu. Buka dokume
 | `docs/SISTEM-DESIGN.md` | Desain sistem aktual: arsitektur, modul, alur bisnis, keamanan, deployment | Saat menjelaskan sistem ke pengguna/pihak lain atau onboarding |
 | `docs/ERD.md` | ERD per domain (Mermaid) untuk database aktif | Saat membuat diagram data, migration, atau laporan desain |
 | `docs/PENGGUNAAN.md` | Panduan pemakaian pelamar, HRD, admin, pewawancara, pimpinan | Saat membuat panduan pengguna atau menjawab pertanyaan operasional |
+| `docs/LAPORAN-PENTEST.md` | Laporan pentest & uji beban 3000 pengguna (31 Des 2026) | Saat menindaklanjuti temuan keamanan/kinerja |
 | `docs/DATA-MODEL.md` | Tabel, kolom, relasi, enum | Saat membuat migration/model/query |
 | `docs/API.md` | Endpoint, auth, format request/response | Saat membuat route/controller atau mengonsumsi API |
 | `docs/FRONTEND.md` | Route, design token, inventaris komponen, aturan UI | Saat membuat halaman/komponen |

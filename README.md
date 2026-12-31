@@ -13,6 +13,7 @@ Status: **Fase 0–6 selesai dan berjalan di server** dengan reverse proxy aaPan
 | [docs/SISTEM-DESIGN.md](docs/SISTEM-DESIGN.md) | Desain sistem aktual: arsitektur, modul, alur, keamanan, deployment |
 | [docs/ERD.md](docs/ERD.md) | ERD database per domain (diagram Mermaid) |
 | [docs/PENGGUNAAN.md](docs/PENGGUNAAN.md) | Panduan penggunaan aplikasi per peran |
+| [docs/LAPORAN-PENTEST.md](docs/LAPORAN-PENTEST.md) | Laporan pentest dan uji beban 3000 pengguna (31 Des 2026) |
 | [docs/DATA-MODEL.md](docs/DATA-MODEL.md) | Struktur database dan enum |
 | [docs/API.md](docs/API.md) | Rancangan endpoint dan konvensi |
 | [docs/AI-SCREENING.md](docs/AI-SCREENING.md) | Pipeline screening, redaksi PII, prompt contract |
