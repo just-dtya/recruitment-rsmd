@@ -13,8 +13,8 @@ const year = new Date().getFullYear()
 
 const links = [
   { to: '/lowongan', label: 'Lowongan' },
-  { to: '/lacak', label: 'Lacak Lamaran' },
-  { to: '/#alur', label: 'Alur seleksi' },
+  { to: '/lacak', label: 'Pelacakan Lamaran' },
+  { to: '/#alur', label: 'Tahapan Seleksi' },
   { to: '/pengumuman', label: 'Pengumuman' },
 ]
 </script>
@@ -120,15 +120,15 @@ const links = [
         <div>
           <BrandMark compact />
           <p class="mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">
-            Sistem penerimaan pegawai untuk pengelolaan lowongan, lamaran, seleksi, dan pengumuman
-            secara terpadu.
+            Sistem informasi penerimaan pegawai yang mendukung pengelolaan lowongan, lamaran,
+            seleksi, dan pengumuman secara terpadu.
           </p>
         </div>
         <div>
           <p class="eyebrow">Pelamar</p>
           <ul class="mt-3 space-y-2 text-sm">
             <li><RouterLink to="/lowongan" class="text-muted-foreground hover:text-foreground">Lowongan</RouterLink></li>
-            <li><RouterLink to="/daftar" class="text-muted-foreground hover:text-foreground">Buat akun</RouterLink></li>
+            <li><RouterLink to="/daftar" class="text-muted-foreground hover:text-foreground">Registrasi Akun</RouterLink></li>
             <li><RouterLink to="/masuk" class="text-muted-foreground hover:text-foreground">Masuk</RouterLink></li>
           </ul>
         </div>
@@ -136,14 +136,14 @@ const links = [
           <p class="eyebrow">Informasi</p>
           <ul class="mt-3 space-y-2 text-sm">
             <li><RouterLink to="/pengumuman" class="text-muted-foreground hover:text-foreground">Pengumuman</RouterLink></li>
-            <li><RouterLink to="/#alur" class="text-muted-foreground hover:text-foreground">Alur seleksi</RouterLink></li>
+            <li><RouterLink to="/#alur" class="text-muted-foreground hover:text-foreground">Tahapan Seleksi</RouterLink></li>
           </ul>
         </div>
       </div>
       <div class="border-t border-border/80">
         <div class="page-shell flex flex-col gap-2 py-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>&copy; {{ year }}. Hak cipta dilindungi.</p>
-          <p>Data pelamar disimpan secara privat dan terbatas.</p>
+          <p>Data pelamar dikelola secara rahasia dan terbatas sesuai ketentuan yang berlaku.</p>
         </div>
       </div>
     </footer>
